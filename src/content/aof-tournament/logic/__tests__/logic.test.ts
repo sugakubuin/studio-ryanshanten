@@ -120,14 +120,17 @@ suite('blinds', () => {
     expect([6, 5, 4, 3, 2].map((N) => dynamicSb(T, 10, N))).toEqual([3000, 3600, 4500, 6000, 9000]);
   });
   it('normal levels follow elapsed time and stay on last', () => {
-    const s = defaultSettings();
+    const s = { ...defaultSettings(), mode: 'normal' as const };
     expect(levelIndex(0, 180, 12)).toBe(0);
     expect(levelIndex(180_000, 180, 12)).toBe(1);
     expect(levelIndex(9_999_999, 180, 12)).toBe(11);
     expect(blindsForHand(s, 0, 360000, 6)).toEqual({ sb: 2000, bb: 4000, level: 0 });
   });
+  it('default is dynamic', () => {
+    expect(defaultSettings().mode).toBe('dynamic');
+  });
   it('validates', () => {
-    const s = defaultSettings();
+    const s = { ...defaultSettings(), mode: 'normal' as const };
     expect(validateSettings(s).errors).toEqual([]);
     expect(validateSettings({ ...s, levelSec: 10 }).errors.length).toBe(1);
     expect(validateSettings({ ...s, levels: [5000, 2000] }).warnings.length).toBe(1);

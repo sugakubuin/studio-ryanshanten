@@ -51,11 +51,11 @@ export function BlindEditor({ value: s, onChange }: Props) {
   return (
     <div className="aof-editor">
       <div className="aof-seg" role="group" aria-label="Blinds の種類">
-        <button type="button" aria-pressed={s.mode === 'normal'} onClick={() => setS({ ...s, mode: 'normal' })}>
-          Regular
-        </button>
         <button type="button" aria-pressed={s.mode === 'dynamic'} onClick={() => setS({ ...s, mode: 'dynamic' })}>
           Dynamic
+        </button>
+        <button type="button" aria-pressed={s.mode === 'normal'} onClick={() => setS({ ...s, mode: 'normal' })}>
+          Regular
         </button>
       </div>
 

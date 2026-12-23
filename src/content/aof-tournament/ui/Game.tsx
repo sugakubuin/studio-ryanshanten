@@ -208,6 +208,8 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   // ---- layout numbers ----
   const n = table.startPlayers;
   const k = (seat: number) => (seat - me.seat + n) % n;
+  // ショーダウンの進行中(結果が出る前)
+  const showAllIn = hand.showdown && ['reveal', 'flop', 'turn', 'squeeze', 'river'].includes(hand.stage);
   const totalPot = hand.stage === 'action' ? Object.values(hand.bets).reduce((a, b) => a + b, 0) : hand.pots.reduce((a, p) => a + p.amount, 0);
   const actor = hand.actor ? table.players[hand.actor] : null;
 
@@ -378,7 +380,15 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
                   {offline ? <i className="aof-seat__off" title="Disconnected">⚡</i> : null}
                   {p.name}
                 </span>
-                <span className="aof-seat__stack tnum">{out ? `#${p.rank}` : fmt(p.stack)}</span>
+                {showAllIn && active ? (
+                  // ショーダウン中は、オールインしたチップ(そのハンドの開始時スタック)を赤い三角つきで表示する
+                  <span className="aof-seat__stack aof-seat__stack--allin tnum">
+                    <i className="aof-allin-mark" aria-label="ALL-IN" />
+                    {fmt(hand.startStacks[p.uid] ?? p.stack)}
+                  </span>
+                ) : (
+                  <span className="aof-seat__stack tnum">{out ? `#${p.rank}` : fmt(p.stack)}</span>
+                )}
                 {e !== null ? (
                   <span className="aof-seat__eq tnum">
                     <i style={{ width: `${Math.round(e * 100)}%` }} />

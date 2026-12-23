@@ -3,7 +3,7 @@ import type { BlindSettings } from '../types';
 
 export function defaultSettings(): BlindSettings {
   return {
-    mode: 'normal',
+    mode: 'dynamic',
     levelSec: DEFAULT_LEVEL_SEC,
     levels: DEFAULT_LEVELS.slice(),
     n: DEFAULT_DYNAMIC_N,

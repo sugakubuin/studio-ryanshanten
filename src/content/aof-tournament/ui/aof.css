@@ -525,3 +525,6 @@
 .aof-dialog__sheet.is-fixed { height: min(38rem, 100%); }
 .aof-dialog__sheet.is-fixed .aof-dialog__body { flex: 1 1 auto; min-height: 0; }
 .aof-dialog .aof-level-rows { max-height: none; overflow: visible; }
+
+.aof-seat__stack--allin { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
+.aof-allin-mark { width: 0; height: 0; border-left: .32rem solid transparent; border-right: .32rem solid transparent; border-bottom: .55rem solid #ff3b5c; filter: drop-shadow(0 0 4px rgba(255,59,92,.8)); flex: none; }
