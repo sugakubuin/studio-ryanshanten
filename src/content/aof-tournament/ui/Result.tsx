@@ -9,11 +9,10 @@ interface Props {
   table: TableDoc;
   onHome: () => void;
   /** デモ用: 通信の代わりに差し込む処理 */
-  onRematch?: () => void | Promise<void>;
 }
 
 /** GAME SET: 最終順位だけを表示する。 */
-export function Result({ tableKey, uid, table, onHome, onRematch }: Props) {
+export function Result({ tableKey, uid, table, onHome }: Props) {
   const isHost = table.hostId === uid;
   const [busy, setBusy] = useState(false);
   const ranking = Object.values(table.players).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || a.seat - b.seat);
@@ -40,7 +39,7 @@ export function Result({ tableKey, uid, table, onHome, onRematch }: Props) {
           onClick={async () => {
             setBusy(true);
             try {
-              await (onRematch ?? (() => rematch(tableKey)))();
+              await rematch(tableKey);
             } finally {
               setBusy(false);
             }

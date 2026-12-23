@@ -290,9 +290,6 @@
 }
 
 /* ---------- offline demo ---------- */
-.aof-demo-badge { position: absolute; top: .3rem; left: 50%; transform: translateX(-50%); z-index: 70; font-size: .6rem; letter-spacing: .15em; color: var(--aof-gold); background: rgba(0,0,0,.55); padding: .15rem .6rem; border-radius: 8px; pointer-events: none; }
-.aof-demo-exit { position: absolute; top: .3rem; right: .4rem; z-index: 70; font-size: .7rem; background: rgba(0,0,0,.55); color: var(--aof-ink); border: 1px solid var(--aof-line); border-radius: 8px; padding: .2rem .6rem; cursor: pointer; }
-.aof-demo .aof-row { justify-content: center; }
 
 /* ---------- 画面に収める(スクロールなし) ---------- */
 .work-fullscreen { overflow: hidden; }
@@ -473,18 +470,6 @@
 @keyframes fx-shake-hard { 0%, 100% { transform: translate(0, 0) rotate(0); } 15% { transform: translate(-8px, 5px) rotate(-.6deg); } 35% { transform: translate(8px, -6px) rotate(.6deg); } 55% { transform: translate(-6px, -5px) rotate(-.4deg); } 75% { transform: translate(6px, 6px) rotate(.4deg); } }
 
 /* ---------- 演出確認画面 ---------- */
-.aof-gallery { padding: .8rem; display: grid; gap: .6rem; }
-.aof-gallery__head { display: flex; justify-content: space-between; align-items: center; }
-.aof-gallery__stage .aof-felt { height: min(46dvh, 400px); aspect-ratio: auto; width: 100%; }
-.aof-gallery__ctl { align-items: center; justify-content: space-between; }
-.aof-gallery__seat { font-size: .8rem; color: var(--aof-mute); display: flex; gap: .4rem; align-items: center; }
-.aof-gallery__seat select { background: rgba(255,255,255,.1); color: var(--aof-ink); border: 1px solid var(--aof-line); border-radius: 8px; padding: .3rem; }
-.aof-gallery__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
-.aof-gallery__list button { width: 100%; text-align: left; display: grid; gap: .1rem; padding: .5rem .6rem; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid var(--aof-line); color: var(--aof-ink); cursor: pointer; }
-.aof-gallery__list button.is-on { border-color: var(--aof-gold); box-shadow: 0 0 12px rgba(255,210,63,.4); }
-.aof-gallery__list b { font-size: .85rem; color: var(--aof-gold); }
-.aof-gallery__list span { font-size: .68rem; color: var(--aof-mute); }
-.aof-gallery__list em { font-size: .66rem; font-style: normal; color: var(--aof-cyan); }
 
 .aof-root h3, .aof-root h4 { color: var(--aof-ink); }
 .aof-squeeze__outs h4 { color: var(--aof-mute); }
@@ -499,8 +484,6 @@
 .aof-rank--2 { background: linear-gradient(135deg, rgba(220,226,240,.28), rgba(150,160,190,.15)) !important; }
 .aof-rank--3 { background: linear-gradient(135deg, rgba(205,127,50,.3), rgba(140,80,30,.15)) !important; }
 .aof-rank--1 .aof-rank__n { font-size: 1.8rem; }
-.aof-demohint { text-align: center; }
-.aof-demo--bar { padding: 0 1.25rem 1rem; display: grid; }
 
 /* ---- lobby: modal / kick / bot ---- */
 .aof-startnote { margin: 0; text-align: center; font-size: .9rem; color: var(--aof-ink); background: rgba(255,210,63,.12); border: 1px solid rgba(255,210,63,.35); border-radius: 12px; padding: .55rem .8rem; }

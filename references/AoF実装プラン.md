@@ -33,9 +33,9 @@ src/content/aof-tournament/
     bot.ts             Bot の押し引き判断
     format.ts          BB 表示
   engine/hostEngine.ts ホストの進行(配札・タイマー・切断・再開・ハンド記録)
-  net/                 firebase.ts / tableApi.ts(作成・参加・退出・キック・Bot追加・設定・開始・再戦) / hooks.ts / presence.ts / localSim.ts(オフラインデモ用のホスト)
+  net/                 firebase.ts / tableApi.ts(作成・参加・退出・キック・Bot追加・設定・開始・再戦) / hooks.ts / presence.ts
   workers/equity.worker.ts
-  ui/                  Home / Lobby(設定モーダル・キック・Bot追加) / BlindEditor / Dialog / Game / Card / PeelCard・squeeze/(立体スクイーズ) / MomentFx(ヒット演出) / Result(GAME SET) / History / Demo・FlowDemo・FxGallery(デモ) / sfx / Confetti / aof.css
+  ui/                  Home / Lobby(設定モーダル・キック・Bot追加) / BlindEditor / Dialog / Game / Card / PeelCard・squeeze/(立体スクイーズ) / MomentFx(ヒット演出) / Result(GAME SET) / History / sfx / Confetti / aof.css
 ```
 
 ## 3. 実装ステップ
@@ -75,6 +75,6 @@ src/content/aof-tournament/
   - スクイーズ: `references/squeeze` の canvas カードで立体的にめくる。ボード・全員の手札・Win/Chop/Lose を表示。全員完了後に 1 秒表示してからリバー公開
   - 演出: ヒット演出 10 種(勝率逆転の COMEBACK 演出は削除)。演出中は次のボードまでの待機を延長
   - 画面の文章は日本語、ポーカー用語や簡単な単語は英語のまま
-- オフラインデモ(Firebase を使わない): ホーム画面の下のボタンから、Bot 対戦、ホスト/ゲストのロビー、GAME SET、演出確認を開ける。URL では `?demo=N`(Bot 数)、`?flow=host|guest`(`&at=lobby`、`&modal=blinds`)、`?result=1`、`?fx=1`
+- オフラインデモ(Bot 対戦・ロビー・GAME SET・演出確認)は、Firebase 連携の開始に合わせて 2026-12-23 に削除した(git の履歴から復元できる)
 - 未検証: 実際の Firebase に接続した通信(Firestore ルール、`onDisconnect`、ホスト再開、本番での Bot 進行)、実機のタッチ操作。`references/AoF_Firebaseセットアップ手順.md` の完了後に、2 ウィンドウで通し確認が必要
 - 追加ファイル: `firestore.rules` / `database.rules.json` / `firebase.json` / `.env.example`

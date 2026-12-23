@@ -3,7 +3,7 @@ import { submitAction, submitSqueezeDone } from '../net/tableApi';
 import { useHandRecords, useMyHoles, useSqueezeCard } from '../net/hooks';
 import type { HandRecord, Uid } from '../types';
 
-/** Game が使う Firebase 依存の入出力。デモでは localSim 版に差し替える。 */
+/** Game が使う Firebase 依存の入出力。 */
 export interface GameIO {
   useMyHoles(key: string, uid: Uid, gameId: string): Record<string, string[]>;
   useSqueezeCard(key: string, uid: Uid, gameId: string, handNo: number, enabled: boolean): string | null;

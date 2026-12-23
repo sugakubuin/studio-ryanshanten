@@ -3,7 +3,7 @@ import { MAX_PLAYERS, MIN_PLAYERS, START_STACK } from '../constants';
 import { validateSettings } from '../logic/blinds';
 import { chipText } from '../logic/format';
 import { addBot, kickPlayer, leaveTable, saveSettings, startGame } from '../net/tableApi';
-import type { BlindSettings, TableDoc } from '../types';
+import type { BlindSettings, PlayerPub, TableDoc } from '../types';
 import { BlindEditor, BlindSummary } from './BlindEditor';
 import { Dialog } from './Dialog';
 import { Logo } from './Logo';
@@ -15,30 +15,20 @@ interface Props {
   table: TableDoc;
   online: Set<string>;
   onLeft: () => void;
-  /** デモ用: 通信の代わりに差し込む処理 */
-  actions?: {
-    save: (key: string, s: BlindSettings) => void | Promise<void>;
-    start: (key: string) => void | Promise<void>;
-    leave: (uid: string, key: string, isHost: boolean) => void | Promise<void>;
-    kick: (key: string, uid: string) => void | Promise<void>;
-    addBot: (key: string) => void | Promise<void>;
-  };
-  /** デモ用: 画面下部に出す補足 */
-  footer?: React.ReactNode;
+  /** 自分から退出・解散を始める直前に呼ぶ(「外された」通知と区別するため) */
+  onLeaving?: () => void;
 }
 
-export function Lobby({ tableKey, uid, table, online, onLeft, actions, footer }: Props) {
-  const api = actions ?? { save: saveSettings, start: startGame, leave: leaveTable, kick: kickPlayer, addBot };
+export function Lobby({ tableKey, uid, table, online, onLeft, onLeaving }: Props) {
+  const api = { save: saveSettings, start: startGame, leave: leaveTable, kick: kickPlayer, addBot };
   const isHost = table.hostId === uid;
   const players = Object.values(table.players).sort((a, b) => a.joinedAt - b.joinedAt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  // 動作確認用: デモで ?modal=blinds を付けると設定モーダルを開いた状態にする
-  const [editing, setEditing] = useState<BlindSettings | null>(() =>
-    actions && isHost && new URLSearchParams(window.location.search).get('modal')?.startsWith('blinds') ? { ...structuredClone(table.settings), ...(new URLSearchParams(window.location.search).get('modal') === 'blinds-dynamic' ? { mode: 'dynamic' as const } : {}) } : null,
-  );
+  const [editing, setEditing] = useState<BlindSettings | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [kickTarget, setKickTarget] = useState<PlayerPub | null>(null);
   const valid = validateSettings(table.settings).errors.length === 0;
   const draftErrors = editing ? validateSettings(editing).errors : [];
 
@@ -61,6 +51,7 @@ export function Lobby({ tableKey, uid, table, online, onLeft, actions, footer }:
   };
 
   const leave = async () => {
+    onLeaving?.();
     setBusy(true);
     try {
       await api.leave(uid, tableKey, isHost);
@@ -139,7 +130,7 @@ export function Lobby({ tableKey, uid, table, online, onLeft, actions, footer }:
                     type="button"
                     className="aof-kick"
                     aria-label={`${p.name} をキック`}
-                    onClick={() => void run(() => api.kick(tableKey, p.uid), 'キックできませんでした')}
+                    onClick={() => setKickTarget(p)}
                   >
                     KICK
                   </button>
@@ -184,7 +175,6 @@ export function Lobby({ tableKey, uid, table, online, onLeft, actions, footer }:
           </button>
         </>
       )}
-      {footer}
 
       {editing ? (
         <Dialog
@@ -206,6 +196,35 @@ export function Lobby({ tableKey, uid, table, online, onLeft, actions, footer }:
             全員 <b className="tnum">{chipText(START_STACK)}</b> chips でスタート
           </p>
           <BlindEditor value={editing} onChange={setEditing} />
+        </Dialog>
+      ) : null}
+
+      {kickTarget ? (
+        <Dialog
+          title="キックの確認"
+          onClose={() => setKickTarget(null)}
+          footer={
+            <>
+              <button type="button" className="aof-btn aof-btn--ghost" onClick={() => setKickTarget(null)}>
+                CANCEL
+              </button>
+              <button
+                type="button"
+                className="aof-btn aof-btn--danger"
+                onClick={() => {
+                  const target = kickTarget;
+                  setKickTarget(null);
+                  void run(() => api.kick(tableKey, target.uid), 'キックできませんでした');
+                }}
+              >
+                KICK
+              </button>
+            </>
+          }
+        >
+          <p className="aof-note">
+            <b>{kickTarget.name}</b> を Table からキックします。よろしいですか？
+          </p>
         </Dialog>
       ) : null}
 
