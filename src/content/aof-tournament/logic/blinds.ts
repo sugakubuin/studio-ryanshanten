@@ -50,15 +50,15 @@ export function validateSettings(s: BlindSettings): SettingsCheck {
   const warnings: string[] = [];
   if (s.mode === 'normal') {
     if (!Number.isFinite(s.levelSec) || s.levelSec < LIMITS.levelSecMin || s.levelSec > LIMITS.levelSecMax)
-      errors.push(`Level time must be ${LIMITS.levelSecMin}s – ${LIMITS.levelSecMax / 60} min`);
+      errors.push(`1 レベルの長さは ${LIMITS.levelSecMin}〜${LIMITS.levelSecMax} 秒にしてください`);
     if (s.levels.length < LIMITS.levelsMin || s.levels.length > LIMITS.levelsMax)
-      errors.push(`Levels must be ${LIMITS.levelsMin} – ${LIMITS.levelsMax}`);
+      errors.push(`レベル数は ${LIMITS.levelsMin}〜${LIMITS.levelsMax} にしてください`);
     s.levels.forEach((v, i) => {
-      if (!Number.isInteger(v) || v < 1) errors.push(`Level ${i + 1}: SB must be an integer ≥ 1`);
-      else if (i > 0 && v < s.levels[i - 1]) warnings.push(`Level ${i + 1}: SB is lower than the previous level`);
+      if (!Number.isInteger(v) || v < 1) errors.push(`Lv ${i + 1}: BB は 2 以上の偶数にしてください`);
+      else if (i > 0 && v < s.levels[i - 1]) warnings.push(`Lv ${i + 1}: BB が前のレベルより低くなっています`);
     });
   } else if (!Number.isInteger(s.n) || s.n < LIMITS.nMin || s.n > LIMITS.nMax) {
-    errors.push(`n must be an integer ${LIMITS.nMin} – ${LIMITS.nMax}`);
+    errors.push(`n は ${LIMITS.nMin}〜${LIMITS.nMax} の整数にしてください`);
   }
   return { errors, warnings };
 }

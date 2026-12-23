@@ -18,13 +18,16 @@ import {
   QUICK_FOLD_MS,
   REVEAL_TO_FLOP_MS,
   RESULT_MS,
+  SQUEEZE_HOLD_MS,
   SQUEEZE_MS,
   STREET_MS,
 } from '../constants';
 import { blindsForHand } from '../logic/blinds';
+import { botDecision } from '../logic/bot';
 import { makeDeck, shuffle } from '../logic/cards';
 import { activeUids, advance, applyAction, setupHand, type HandCore } from '../logic/hand';
 import { nextPositions } from '../logic/positions';
+import { detectMoments, fxWaitMs } from '../logic/moments';
 import { computePots } from '../logic/pots';
 import { settleHand } from '../logic/settle';
 import { rankEliminated } from '../logic/ranking';
@@ -57,6 +60,7 @@ export class HostEngine {
   private presenceReady = false;
   private actions: Record<Uid, ActionDoc> = {};
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private botTimer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<void> = Promise.resolve();
   private unsubs: Unsubscribe[] = [];
 
@@ -112,6 +116,7 @@ export class HostEngine {
   stop(): void {
     this.stopped = true;
     this.clearTimer();
+    if (this.botTimer) clearTimeout(this.botTimer);
     this.unsubs.forEach((u) => u());
     this.unsubs = [];
   }
@@ -125,6 +130,11 @@ export class HostEngine {
         await fn();
       })
       .catch((e) => console.error('[AoF host]', e));
+  }
+
+  /** bot は常にオンライン扱い */
+  private isOnline(uid: Uid): boolean {
+    return !!this.T?.players[uid]?.isBot || this.online.has(uid);
   }
 
   private clearTimer(): void {
@@ -344,7 +354,7 @@ export class HostEngine {
     const p = T.players[uid];
     let ms = ACTION_MS;
     let quick = false;
-    if (!this.online.has(uid)) {
+    if (!this.isOnline(uid)) {
       if (!p.discUsed) p.discUsed = true;
       else {
         ms = QUICK_FOLD_MS;
@@ -359,8 +369,25 @@ export class HostEngine {
     await this.commit();
     const turn = h.turn;
     this.after(ms + (quick ? 0 : DEADLINE_GRACE_MS), () => this.onTimeout(turn));
+    if (p.isBot) this.scheduleBot(uid, turn);
     // 既に届いている操作があれば処理(切断前に送られたものなど)
     await this.onActions();
+  }
+
+  /** bot は 0.7〜2.2 秒考えてから押すか降りる。 */
+  private scheduleBot(uid: Uid, turn: number): void {
+    if (this.botTimer) clearTimeout(this.botTimer);
+    const delay = 700 + Math.random() * 1500;
+    this.botTimer = setTimeout(() => {
+      this.enqueue(async () => {
+        const h = this.T?.hand;
+        if (!h || h.stage !== 'action' || h.actor !== uid || h.turn !== turn) return;
+        const hole = this.holes[uid];
+        const bb = h.bbAmt || 1;
+        const stackBB = (this.T!.players[uid].stack + (this.core?.bets[uid] ?? 0)) / bb;
+        await this.doAction(uid, hole ? botDecision(hole, stackBB) : 'fold');
+      });
+    }, delay);
   }
 
   private async onTimeout(turn: number): Promise<void> {
@@ -399,14 +426,14 @@ export class HostEngine {
     if (!T || !this.running || T.status !== 'playing' || !T.hand) return;
     let dirty = false;
     for (const p of Object.values(T.players)) {
-      if (this.online.has(p.uid) && p.discUsed) {
+      if (this.isOnline(p.uid) && p.discUsed) {
         p.discUsed = false;
         dirty = true;
       }
     }
     const h = T.hand;
     // 復帰した手番プレイヤーは、1秒の自動フォールドを解除して手番開始から10秒に延ばす
-    if (h.stage === 'action' && h.actor && h.quick && this.online.has(h.actor) && h.turnStart) {
+    if (h.stage === 'action' && h.actor && h.quick && this.isOnline(h.actor) && h.turnStart) {
       h.quick = false;
       h.deadline = h.turnStart + ACTION_MS;
       const turn = h.turn;
@@ -443,14 +470,24 @@ export class HostEngine {
     return this.deck.slice(base, base + n);
   }
 
+  /** ボードを開き、ヒットの演出を判定する。次のボードまでの待機時間(ms)を返す。 */
+  private revealBoard(board: string[], street: string): number {
+    const h = this.hand;
+    const prevBoard = h.board;
+    h.board = board;
+    const items = detectMoments({ shown: h.shown, prevBoard, board });
+    h.fx = items.length ? { id: `${h.no}-${street}`, at: serverNow(), items } : null;
+    return fxWaitMs(items, STREET_MS);
+  }
+
   private async showStreet(street: 'flop' | 'turn'): Promise<void> {
     const h = this.hand;
-    h.board = this.boardCards(street === 'flop' ? 3 : 4);
+    const wait = this.revealBoard(this.boardCards(street === 'flop' ? 3 : 4), street);
     h.stage = street;
     h.stageAt = serverNow();
     await this.commit();
-    if (street === 'flop') this.after(STREET_MS, () => this.showStreet('turn'));
-    else this.after(STREET_MS, () => this.afterTurn());
+    if (street === 'flop') this.after(wait, () => this.showStreet('turn'));
+    else this.after(wait, () => this.afterTurn());
   }
 
   private async afterTurn(): Promise<void> {
@@ -487,7 +524,7 @@ export class HostEngine {
     const done: Record<Uid, boolean> = {};
     for (const u of Object.keys(h.shown)) {
       const sq = this.actions[u]?.sq;
-      if (sq && sq.gameId === T.gameId && sq.handNo === h.no) done[u] = true;
+      if (T.players[u]?.isBot || (sq && sq.gameId === T.gameId && sq.handNo === h.no)) done[u] = true;
     }
     const changed = JSON.stringify(done) !== JSON.stringify(h.squeeze.done);
     if (changed) {
@@ -495,19 +532,19 @@ export class HostEngine {
       await this.commit();
     }
     // 全員が絞り終わるまで待つ。切断中のプレイヤーは待たない。
-    const waiting = Object.keys(h.shown).filter((u) => !done[u] && this.online.has(u));
-    if (waiting.length === 0) await this.showRiver();
+    const waiting = Object.keys(h.shown).filter((u) => !done[u] && this.isOnline(u));
+    if (waiting.length === 0) this.after(SQUEEZE_HOLD_MS, () => this.showRiver());
   }
 
   private async showRiver(): Promise<void> {
     const h = this.hand;
     if (h.stage === 'river' || h.stage === 'result') return;
     this.clearTimer();
-    h.board = this.boardCards(5);
+    const wait = this.revealBoard(this.boardCards(5), 'river');
     h.stage = 'river';
     h.stageAt = serverNow();
     await this.commit();
-    this.after(STREET_MS, () => this.finishHand());
+    this.after(wait, () => this.finishHand());
   }
 
   // ---------- result ----------

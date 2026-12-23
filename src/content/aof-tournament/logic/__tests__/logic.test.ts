@@ -203,6 +203,8 @@ suite('squeeze', () => {
     const mine = myWinningRivers(o, [{ eligible: ['A', 'B'] }], 'B');
     expect(mine[0].win.length).toBeGreaterThan(0);
     expect(mine[0].win).toContain('Kh');
+    expect(mine[0].win.length + mine[0].chop.length + mine[0].lose.length).toBe(o.length);
+    expect(mine[0].lose).not.toContain('Kh');
   });
 });
 
@@ -224,5 +226,22 @@ suite('deck', () => {
   it('shuffle keeps 52 unique cards', () => {
     const d = shuffle(makeDeck());
     expect(new Set(d).size).toBe(52);
+  });
+});
+
+import { botDecision, handStrength } from '../bot';
+
+suite('bot', () => {
+  const mid = () => 0.5;
+  it('強い手は押し、弱い手は深いスタックで降りる', () => {
+    expect(botDecision(['As', 'Ah'], 30, mid)).toBe('allin');
+    expect(botDecision(['7d', '2c'], 30, mid)).toBe('fold');
+  });
+  it('浅いスタックほど広く押す', () => {
+    expect(botDecision(['9d', '4c'], 30, mid)).toBe('fold');
+    expect(botDecision(['9d', '4c'], 2, mid)).toBe('allin');
+  });
+  it('ペアは常にオフスートの同ランクより強い', () => {
+    expect(handStrength(['6s', '6h'])).toBeGreaterThan(handStrength(['Ks', 'Qh']));
   });
 });

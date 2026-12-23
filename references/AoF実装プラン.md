@@ -28,12 +28,14 @@ src/content/aof-tournament/
     hand.ts            ハンド進行(ブラインド徴収・行動順・自動スキップ・アクション適用)
     ranking.ts         脱落順位
     equity.ts          勝率(全列挙/モンテカルロ)
-    squeeze.ts         リバーのスクイーズ判定・勝ちリバー一覧
+    squeeze.ts         リバーのスクイーズ判定・Win/Chop/Lose のリバー一覧
+    moments.ts         ヒット演出の判定・演出時間(待機の延長)
+    bot.ts             Bot の押し引き判断
     format.ts          BB 表示
   engine/hostEngine.ts ホストの進行(配札・タイマー・切断・再開・ハンド記録)
-  net/                 firebase.ts / tableApi.ts(作成・参加・退出・開始・再戦) / hooks.ts / presence.ts
+  net/                 firebase.ts / tableApi.ts(作成・参加・退出・キック・Bot追加・設定・開始・再戦) / hooks.ts / presence.ts / localSim.ts(オフラインデモ用のホスト)
   workers/equity.worker.ts
-  ui/                  Home / Lobby / BlindEditor / Game / Seat / Card / Squeeze / Result / History / sfx / Confetti / aof.css
+  ui/                  Home / Lobby(設定モーダル・キック・Bot追加) / BlindEditor / Dialog / Game / Card / PeelCard・squeeze/(立体スクイーズ) / MomentFx(ヒット演出) / Result(GAME SET) / History / Demo・FlowDemo・FxGallery(デモ) / sfx / Confetti / aof.css
 ```
 
 ## 3. 実装ステップ
@@ -41,7 +43,7 @@ src/content/aof-tournament/
 1. **ロジック層 + テスト**(cards → evaluate → blinds → positions → pots → hand → ranking → equity → squeeze)
 2. **Firebase 層**: 初期化、匿名認証、サーバー時刻オフセット、presence(`onDisconnect`)、テーブル作成/参加/退出/開始/再戦(トランザクション)
 3. **ホストエンジン**: ハンド開始 → アクション受付(ハンド番号・手番番号照合、締め切り判定)→ 切断時の短縮フォールド → ショーダウン各段階 → スクイーズ → 配分 → 脱落/終了判定 → 次ハンド。ホスト復帰時は保存状態から再開
-4. **UI**: ホーム → ロビー(ブラインド設定)→ ゲーム(縦持ち基準、楕円テーブル)→ 結果 → 履歴。演出・効果音(WebAudio 合成、ミュート可)
+4. **UI**: ホーム → ロビー(設定モーダル)→ ゲーム(縦持ち基準、レーシングトラック型テーブル)→ GAME SET → 履歴。演出・効果音(WebAudio 合成、ミュート可)
 5. **セキュリティルール**: `firestore.rules` / `database.rules.json` を作成(他人の手札・山札を読めない)
 6. **サイト統合**: `works.ts` / `registry.ts` 登録、`npm run build` と `vitest` で検証
 7. **ユーザー作業手順書**: `references/AoF_Firebaseセットアップ手順.md`
@@ -65,6 +67,14 @@ src/content/aof-tournament/
 
 ## 6. 実装状況(2026-12-23 時点)
 
-- 実装済み: 上記ステップ 1〜6 すべて。`npm run build` 成功、`npx vitest run` で 40 件パス(役判定、ポット、ボタン移動、順位、ブラインド、スクイーズ、勝率、ランダムトーナメントでのチップ保存)
-- 未検証: 実際の Firebase に接続した通信(Firestore ルール、`onDisconnect`、ホスト再開)、画面の見た目・演出。`references/AoF_Firebaseセットアップ手順.md` の完了後に、2 ウィンドウで通し確認が必要
+- 実装済み: 上記ステップ 1〜6 すべて。`npm run build` 成功、`npx vitest run` で 48 件パス(役判定、ポット、ボタン移動、順位、ブラインド、スクイーズ、ヒット演出、Bot の判断、ランダムトーナメントでのチップ保存)
+- 仕様からの追加・変更(現行仕様。`AoFトーナメント仕様.md` に反映済み)
+  - ロビー: ブラインドは歯車ボタンのモーダルで設定(BB 入力)。ホストはキック・Bot 追加・テーブルを閉じる、ゲストは退出ボタン
+  - Bot: `PlayerPub.isBot`。ホストの端末が操作し、常にオンライン扱い
+  - 画面: 作品ページは全画面表示(`fullscreen: true`)。レーシングトラック型テーブル、人数別の固定席配置、ボード下に平均スタックと順位、GAME SET は順位のみ
+  - スクイーズ: `references/squeeze` の canvas カードで立体的にめくる。ボード・全員の手札・Win/Chop/Lose を表示。全員完了後に 1 秒表示してからリバー公開
+  - 演出: ヒット演出 10 種(勝率逆転の COMEBACK 演出は削除)。演出中は次のボードまでの待機を延長
+  - 画面の文章は日本語、ポーカー用語や簡単な単語は英語のまま
+- オフラインデモ(Firebase を使わない): ホーム画面の下のボタンから、Bot 対戦、ホスト/ゲストのロビー、GAME SET、演出確認を開ける。URL では `?demo=N`(Bot 数)、`?flow=host|guest`(`&at=lobby`、`&modal=blinds`)、`?result=1`、`?fx=1`
+- 未検証: 実際の Firebase に接続した通信(Firestore ルール、`onDisconnect`、ホスト再開、本番での Bot 進行)、実機のタッチ操作。`references/AoF_Firebaseセットアップ手順.md` の完了後に、2 ウィンドウで通し確認が必要
 - 追加ファイル: `firestore.rules` / `database.rules.json` / `firebase.json` / `.env.example`

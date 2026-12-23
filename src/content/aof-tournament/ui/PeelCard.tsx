@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { Card } from './Card';
+import { useEffect, useRef } from 'react';
+import { cardId } from '../logic/cards';
+import type { SqueezeSession } from './squeeze/squeeze';
 
 interface Props {
   card: string;
@@ -7,49 +8,41 @@ interface Props {
   onDone: () => void;
 }
 
-/** リバーのスクイーズ: ドラッグで少しずつめくる。最後までめくると「絞り終わり」。 */
+/**
+ * リバーのスクイーズ。references/squeeze のコードで、カードの角をつかんで
+ * 立体的にめくる。コード(とコートカードの SVG)は初回のスクイーズまで読み込まない。
+ */
 export function PeelCard({ card, done, onDone }: Props) {
-  const [p, setP] = useState(done ? 1 : 0);
-  const drag = useRef<{ x: number; y: number; base: number } | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const progress = done ? 1 : p;
+  const overlay = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const cb = useRef(onDone);
+  cb.current = onDone;
+  const wasDone = useRef(done);
 
-  const move = (e: React.PointerEvent) => {
-    if (!drag.current || !box.current) return;
-    const h = box.current.getBoundingClientRect().height;
-    const d = Math.hypot(e.clientX - drag.current.x, e.clientY - drag.current.y) / (h * 0.85);
-    const next = Math.min(1, Math.max(drag.current.base, drag.current.base + d));
-    setP(next);
-    if (next >= 0.92) {
-      drag.current = null;
-      setP(1);
-      onDone();
-    }
-  };
+  useEffect(() => {
+    let dead = false;
+    let session: SqueezeSession | null = null;
+    void (async () => {
+      const [art, sq] = await Promise.all([import('./squeeze/cardArt'), import('./squeeze/squeeze')]);
+      await Promise.race([art.artReady, new Promise((r) => setTimeout(r, 4000))]);
+      await art.fontsReady;
+      if (dead || !overlay.current || !canvas.current) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      session = sq.attachSqueeze(overlay.current, canvas.current, cardId(card), reduce, () => {
+        if (!wasDone.current) cb.current();
+      });
+      if (wasDone.current) session.peelOpen();
+    })();
+    return () => {
+      dead = true;
+      session?.destroy();
+    };
+  }, [card]);
 
   return (
-    <div
-      ref={box}
-      className={`aof-peel ${progress >= 1 ? 'is-done' : ''}`}
-      style={{ touchAction: 'none' }}
-      onPointerDown={(e) => {
-        if (progress >= 1) return;
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, y: e.clientY, base: p };
-      }}
-      onPointerMove={move}
-      onPointerUp={() => (drag.current = null)}
-      onPointerCancel={() => (drag.current = null)}
-    >
-      <Card card={card} size="xl" />
-      <div className="aof-peel__cover" style={{ clipPath: `inset(0 0 ${progress * 100}% 0)` }}>
-        <Card size="xl" />
-      </div>
-      {progress < 1 ? (
-        <span className="aof-peel__hint" style={{ opacity: 1 - progress }}>
-          Drag to squeeze
-        </span>
-      ) : null}
+    <div className="aof-peel3d" ref={overlay}>
+      <canvas ref={canvas} aria-label="リバーのカード。角をドラッグしてスクイーズ" />
+      {done ? null : <span className="aof-peel__hint">角をドラッグしてスクイーズ</span>}
     </div>
   );
 }

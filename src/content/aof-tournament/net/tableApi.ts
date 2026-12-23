@@ -23,12 +23,12 @@ export function normalizeName(raw: string): string {
 }
 export function nameError(raw: string): string | null {
   const n = normalizeName(raw);
-  if (n.length < 1) return 'Enter a display name';
-  if (n.length > LIMITS.nameMax) return `Name must be ${LIMITS.nameMax} characters or fewer`;
+  if (n.length < 1) return '表示名を入力してください';
+  if (n.length > LIMITS.nameMax) return `表示名は ${LIMITS.nameMax} 文字以内にしてください`;
   return null;
 }
 export function keyError(raw: string): string | null {
-  return /^[1-9]\d{5}$/.test(raw) ? null : 'Table key is 6 digits';
+  return /^[1-9]\d{5}$/.test(raw) ? null : 'Table key は 6 桁の数字です';
 }
 
 function newGameId(): string {
@@ -70,7 +70,7 @@ export async function createTable(uid: Uid, rawName: string): Promise<string> {
     });
     if (ok) return key;
   }
-  throw new Error('Could not allocate a table key. Please try again.');
+  throw new Error('Table key を確保できませんでした。もう一度お試しください');
 }
 
 /** 仕様 2.2: 参加。開始済みでも同じ ID なら復帰(書き込みなし)。 */
@@ -80,7 +80,7 @@ export async function joinTable(uid: Uid, key: string, rawName: string): Promise
   const ref = doc(db, 'tables', key);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists()) throw new JoinError('Table not found');
+    if (!snap.exists()) throw new JoinError('Table が見つかりません');
     const t = snap.data() as TableDoc;
     if (t.players[uid]) {
       if (t.status === 'waiting' && t.players[uid].name !== name && uid !== t.hostId) {
@@ -88,8 +88,8 @@ export async function joinTable(uid: Uid, key: string, rawName: string): Promise
       }
       return;
     }
-    if (t.status !== 'waiting') throw new JoinError('Game already started');
-    if (Object.keys(t.players).length >= MAX_PLAYERS) throw new JoinError('Table is full');
+    if (t.status !== 'waiting') throw new JoinError('ゲームはすでに始まっています');
+    if (Object.keys(t.players).length >= MAX_PLAYERS) throw new JoinError('Table は満員です');
     const seat = Object.keys(t.players).length;
     tx.update(ref, { [`players.${uid}`]: newPlayer(uid, name, seat), updatedAt: serverTimestamp() });
   });
@@ -103,6 +103,32 @@ export async function leaveTable(uid: Uid, key: string, isHost: boolean): Promis
   await updateDoc(tableRef(key), { [`players.${uid}`]: deleteField(), updatedAt: serverTimestamp() });
 }
 
+/** ホストが参加者を外す(開始前のみ)。 */
+export async function kickPlayer(key: string, uid: Uid): Promise<void> {
+  await updateDoc(tableRef(key), { [`players.${uid}`]: deleteField(), updatedAt: serverTimestamp() });
+}
+
+const BOT_NAMES = ['Ace', 'Bluff', 'Chip', 'Dealer', 'Edge', 'Flush', 'Gamble', 'Hustle'];
+
+/** ホストが bot を 1 人追加する(開始前のみ)。 */
+export async function addBot(key: string): Promise<void> {
+  const { db } = getFb();
+  const ref = doc(db, 'tables', key);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error('Table が見つかりません');
+    const t = snap.data() as TableDoc;
+    if (t.status !== 'waiting') return;
+    const players = Object.values(t.players);
+    if (players.length >= MAX_PLAYERS) throw new Error('Table は満員です');
+    const used = new Set(players.map((p) => p.name));
+    const base = BOT_NAMES.find((n) => !used.has(`Bot ${n}`)) ?? String(players.length);
+    const uid = `bot_${Math.random().toString(36).slice(2, 10)}`;
+    const bot: PlayerPub = { ...newPlayer(uid, `Bot ${base}`.slice(0, LIMITS.nameMax), players.length), isBot: true };
+    tx.update(ref, { [`players.${uid}`]: bot, updatedAt: serverTimestamp() });
+  });
+}
+
 export async function saveSettings(key: string, settings: BlindSettings): Promise<void> {
   if (validateSettings(settings).errors.length) return;
   await updateDoc(tableRef(key), { settings, updatedAt: serverTimestamp() });
@@ -114,12 +140,12 @@ export async function startGame(key: string): Promise<void> {
   const ref = doc(db, 'tables', key);
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Table not found');
+    if (!snap.exists()) throw new Error('Table が見つかりません');
     const t = snap.data() as TableDoc;
     if (t.status !== 'waiting') return;
     const uids = Object.keys(t.players);
-    if (uids.length < MIN_PLAYERS) throw new Error('Need at least 2 players');
-    if (validateSettings(t.settings).errors.length) throw new Error('Fix the blind settings first');
+    if (uids.length < MIN_PLAYERS) throw new Error('2 人以上必要です');
+    if (validateSettings(t.settings).errors.length) throw new Error('先に Blinds の設定を直してください');
     const order = shuffle(uids);
     const players: Record<Uid, PlayerPub> = {};
     order.forEach((u, seat) => {

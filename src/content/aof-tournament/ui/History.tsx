@@ -1,5 +1,6 @@
 import { chipText } from '../logic/format';
-import { useHandRecords } from '../net/hooks';
+import { useContext } from 'react';
+import { IOContext } from './io';
 import type { HandRecord } from '../types';
 import { Card } from './Card';
 
@@ -22,7 +23,7 @@ function Record_({ r, uid, myHoles }: { r: HandRecord; uid: string; myHoles: Rec
         </span>
       </header>
       <div className="aof-hist__board">
-        {r.board.length ? r.board.map((c) => <Card key={c} card={c} size="xs" />) : <em>No showdown</em>}
+        {r.board.length ? r.board.map((c) => <Card key={c} card={c} size="xs" />) : <em>ショーダウンなし</em>}
       </div>
       <ul>
         {uids.map((u) => {
@@ -48,17 +49,17 @@ function Record_({ r, uid, myHoles }: { r: HandRecord; uid: string; myHoles: Rec
       <p className="aof-hist__pots tnum">
         {r.pots.map((p, i) => (
           <span key={i}>
-            {i === 0 ? 'Main' : `Side ${i}`} {chipText(p.amount)} → {p.winners.map((w) => r.names[w]).join(', ')}
+            {i === 0 ? 'Main pot' : `Side pot ${i}`} {chipText(p.amount)} → {p.winners.map((w) => r.names[w]).join(', ')}
           </span>
         ))}
-        {r.refund ? <span>Returned {chipText(r.refund.amount)} to {r.names[r.refund.uid]}</span> : null}
+        {r.refund ? <span>{r.names[r.refund.uid]} に {chipText(r.refund.amount)} を返却</span> : null}
       </p>
     </article>
   );
 }
 
 export function HistoryModal({ tableKey, gameId, uid, myHoles, onClose }: Props) {
-  const records = useHandRecords(tableKey, gameId, true);
+  const records = useContext(IOContext).useHandRecords(tableKey, gameId, true);
   return (
     <div className="aof-modal" role="dialog" aria-modal="true" aria-label="Hand history">
       <div className="aof-modal__sheet">
@@ -69,7 +70,7 @@ export function HistoryModal({ tableKey, gameId, uid, myHoles, onClose }: Props)
           </button>
         </header>
         <div className="aof-modal__body">
-          {records.length === 0 ? <p className="aof-note">No hands played yet.</p> : null}
+          {records.length === 0 ? <p className="aof-note">まだ Hand がありません。</p> : null}
           {records.map((r) => (
             <Record_ key={r.no} r={r} uid={uid} myHoles={myHoles} />
           ))}

@@ -11,7 +11,7 @@ export function rankLabel(card: string): string {
 interface CardProps {
   /** 2文字のカード。null/undefined なら裏面 */
   card?: string | null;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'mine' | 'oth' | 'big' | 'hero' | 'xl';
   /** true にすると裏→表のフリップアニメーション */
   flip?: boolean;
   className?: string;

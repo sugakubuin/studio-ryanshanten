@@ -19,10 +19,21 @@ export interface PlayerPub {
   joinedAt: number;
   /** 切断後、最初の手番(10秒)を消費済みか */
   discUsed?: boolean;
+  /** ホストが操作する bot */
+  isBot?: boolean;
 }
 
 export type Act = 'fold' | 'allin' | 'skip';
 export type Stage = 'action' | 'reveal' | 'flop' | 'turn' | 'squeeze' | 'river' | 'result';
+
+export type MomentKind =
+  | 'pair' | 'twopair' | 'trips' | 'set' | 'straight' | 'flush'
+  | 'fullhouse' | 'quads' | 'straightflush' | 'royal';
+
+export interface MomentItem {
+  kind: MomentKind;
+  uid: Uid;
+}
 
 export interface PotPub {
   amount: number;
@@ -63,6 +74,8 @@ export interface HandPub {
   squeeze: { deadline: number; done: Record<Uid, boolean> } | null;
   showdown: boolean;
   stageAt: number;
+  /** ボードが開いた瞬間の演出(ホストが判定して全員に配る) */
+  fx?: { id: string; at: number; items: MomentItem[] } | null;
 }
 
 export interface TableDoc {

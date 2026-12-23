@@ -26,6 +26,7 @@ export function useEquity(holes: string[][] | null, board: string[]): number[] |
       return;
     }
     const id = ++idRef.current;
+    let guard: ReturnType<typeof setTimeout> | null = null;
     const fallback = () => {
       setTimeout(() => {
         if (id === idRef.current) setEquity(computeEquity({ holes, board }));
@@ -37,6 +38,7 @@ export function useEquity(holes: string[][] | null, board: string[]): number[] |
       }
       const w = workerRef.current;
       w.onmessage = (e: MessageEvent<Reply>) => {
+        if (guard) clearTimeout(guard);
         if (e.data.id === idRef.current) setEquity(e.data.equity);
       };
       w.onerror = () => {
@@ -45,9 +47,16 @@ export function useEquity(holes: string[][] | null, board: string[]): number[] |
         fallback();
       };
       w.postMessage({ id, holes, board });
+      // ワーカーが応答しない環境への保険(通常は数十ms で返る)
+      guard = setTimeout(() => {
+        if (id === idRef.current) fallback();
+      }, 1000);
     } catch {
       fallback();
     }
+    return () => {
+      if (guard) clearTimeout(guard);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 

@@ -1,40 +1,33 @@
 import { useState } from 'react';
 import { rematch } from '../net/tableApi';
 import type { TableDoc } from '../types';
-import { chipText } from '../logic/format';
 import { Confetti } from './Confetti';
-import { HistoryModal } from './History';
-import { useMyHoles } from '../net/hooks';
 
 interface Props {
   tableKey: string;
   uid: string;
   table: TableDoc;
   onHome: () => void;
+  /** デモ用: 通信の代わりに差し込む処理 */
+  onRematch?: () => void | Promise<void>;
 }
 
-export function Result({ tableKey, uid, table, onHome }: Props) {
+/** GAME SET: 最終順位だけを表示する。 */
+export function Result({ tableKey, uid, table, onHome, onRematch }: Props) {
   const isHost = table.hostId === uid;
   const [busy, setBusy] = useState(false);
-  const [hist, setHist] = useState(false);
-  const myHoles = useMyHoles(tableKey, uid, table.gameId);
   const ranking = Object.values(table.players).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || a.seat - b.seat);
-  const champ = ranking[0];
 
   return (
     <div className="aof-result-screen">
-      {champ?.uid === uid ? <Confetti count={60} /> : null}
-      <p className="aof-eyebrow">Tournament complete</p>
-      <h3 className="aof-champ-name">{champ?.name}</h3>
-      <p className="aof-note">takes the title · {table.handCount} hands</p>
+      {ranking[0]?.uid === uid ? <Confetti count={60} /> : null}
+      <h2 className="aof-gameset">GAME SET</h2>
 
       <ol className="aof-rank">
         {ranking.map((p) => (
-          <li key={p.uid} className={p.uid === uid ? 'is-me' : ''}>
+          <li key={p.uid} className={`${p.uid === uid ? 'is-me' : ''} aof-rank--${Math.min(p.rank ?? 4, 4)}`}>
             <span className="aof-rank__n tnum">{p.rank ?? '–'}</span>
             <span className="aof-rank__name">{p.name}</span>
-            {p.rank === 1 ? <span className="aof-tag">WINNER</span> : null}
-            <span className="tnum aof-rank__stack">{p.rank === 1 ? chipText(p.stack) : ''}</span>
           </li>
         ))}
       </ol>
@@ -47,7 +40,7 @@ export function Result({ tableKey, uid, table, onHome }: Props) {
           onClick={async () => {
             setBusy(true);
             try {
-              await rematch(tableKey);
+              await (onRematch ?? (() => rematch(tableKey)))();
             } finally {
               setBusy(false);
             }
@@ -56,15 +49,11 @@ export function Result({ tableKey, uid, table, onHome }: Props) {
           Rematch
         </button>
       ) : (
-        <p className="aof-waiting">Waiting for the host to start a rematch…</p>
+        <p className="aof-waiting">ホストが Rematch を始めるのを待っています…</p>
       )}
-      <button type="button" className="aof-btn aof-btn--ghost" onClick={() => setHist(true)}>
-        Hand history
-      </button>
       <button type="button" className="aof-link" onClick={onHome}>
-        Leave table
+        テーブルを抜ける
       </button>
-      {hist ? <HistoryModal tableKey={tableKey} gameId={table.gameId} uid={uid} myHoles={myHoles} onClose={() => setHist(false)} /> : null}
     </div>
   );
 }

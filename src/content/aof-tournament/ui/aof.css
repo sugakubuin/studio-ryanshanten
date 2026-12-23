@@ -1,4 +1,4 @@
-/* AoF Tournament — dark casino UI inside the studio page. Mobile portrait first. */
+﻿/* AoF Tournament — dark casino UI inside the studio page. Mobile portrait first. */
 .aof-root {
   --aof-bg: #0d0b1e;
   --aof-bg2: #1a1535;
@@ -91,7 +91,9 @@
 .aof-level-bb { color: var(--aof-mute); text-align: right; }
 .aof-row { display: flex; gap: .5rem; flex-wrap: wrap; }
 .aof-row .aof-btn { padding: .55rem .9rem; font-size: .85rem; }
-.aof-levels { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .8rem; font-size: .82rem; }
+.aof-levels { margin: .4rem 0 0; display: grid; grid-template-columns: 1fr 1fr; font-size: .82rem; }
+.aof-levels ol { list-style: none; margin: 0; padding: 0 .8rem 0 0; display: grid; gap: .25rem; align-content: start; }
+.aof-levels ol + ol { padding: 0 0 0 .8rem; border-left: 1px solid var(--aof-line); }
 .aof-levels li { display: flex; justify-content: space-between; color: var(--aof-mute); }
 
 /* ---------- cards ---------- */
@@ -137,7 +139,7 @@
 .aof-seat__stack { font-size: .8rem; color: var(--aof-gold); font-weight: 800; }
 .aof-seat.is-me .aof-seat__box { border-color: var(--aof-cyan); }
 .aof-seat.is-actor .aof-seat__box { border-color: var(--aof-gold); box-shadow: 0 0 0 3px rgba(255,210,63,.4), 0 0 28px var(--aof-gold); animation: aof-pulse-glow 1s ease-in-out infinite; }
-.aof-seat.is-folded { opacity: .45; }
+.aof-seat.is-folded .aof-seat__box, .aof-seat.is-folded .aof-seat__cards { opacity: .45; }
 .aof-seat.is-out { filter: grayscale(1) brightness(.5); }
 .aof-seat.is-winner .aof-seat__box { border-color: var(--aof-green); box-shadow: 0 0 30px var(--aof-green); animation: aof-pop .5s var(--ease-out, ease-out); }
 .aof-seat__cards { display: flex; gap: 2px; margin-bottom: -10px; position: relative; z-index: 1; }
@@ -203,7 +205,7 @@
 .aof-squeeze__head { display: grid; gap: .4rem; }
 .aof-squeeze__head b { text-align: center; letter-spacing: .4em; color: var(--aof-gold); }
 .aof-squeeze__eq { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
-.aof-squeeze__eq li { display: grid; grid-template-columns: 5.5rem 1fr 1.2rem; gap: .5rem; align-items: center; font-size: .8rem; }
+.aof-squeeze__eq li { display: grid; grid-template-columns: 5rem auto 1fr 1.2rem; gap: .5rem; align-items: center; font-size: .8rem; }
 .aof-squeeze__eq li.is-me span:first-child { color: var(--aof-cyan); font-weight: 800; }
 .aof-squeeze__eq .aof-seat__eq { height: 1.1rem; }
 .aof-squeeze__eq .aof-seat__eq b { line-height: 1.1rem; }
@@ -215,6 +217,7 @@
 .aof-outs__label { font-size: .75rem; font-weight: 800; padding-top: .2rem; }
 .aof-outs__label.is-win { color: var(--aof-green); }
 .aof-outs__label.is-chop { color: var(--aof-cyan); }
+.aof-outs__label.is-lose { color: #ff8da1; }
 .aof-outs__cards { display: flex; flex-wrap: wrap; gap: 3px; }
 .aof-outs__cards em { color: var(--aof-mute); font-size: .75rem; padding-top: .2rem; }
 .aof-peel { position: relative; width: 112px; height: 156px; cursor: grab; }
@@ -228,7 +231,7 @@
 .aof-modal { position: absolute; inset: 0; z-index: 50; background: rgba(5,4,15,.8); display: grid; align-items: end; }
 .aof-modal__sheet { background: var(--aof-bg2); border-radius: 18px 18px 0 0; max-height: 92%; min-height: 50%; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
 .aof-modal__head { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid var(--aof-line); }
-.aof-modal__head h3 { margin: 0; font-size: 1rem; }
+.aof-modal__head h3 { margin: 0; font-size: 1rem; color: var(--aof-ink); }
 .aof-modal__body { overflow-y: auto; padding: .7rem; display: grid; gap: .6rem; align-content: start; max-height: 70vh; }
 .aof-hist { background: rgba(255,255,255,.05); border-radius: 12px; padding: .6rem; display: grid; gap: .35rem; font-size: .8rem; }
 .aof-hist header { display: flex; justify-content: space-between; color: var(--aof-gold); }
@@ -285,3 +288,257 @@
 @media (prefers-reduced-motion: reduce) {
   .aof-root *, .aof-root *::before, .aof-root *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- offline demo ---------- */
+.aof-demo-badge { position: absolute; top: .3rem; left: 50%; transform: translateX(-50%); z-index: 70; font-size: .6rem; letter-spacing: .15em; color: var(--aof-gold); background: rgba(0,0,0,.55); padding: .15rem .6rem; border-radius: 8px; pointer-events: none; }
+.aof-demo-exit { position: absolute; top: .3rem; right: .4rem; z-index: 70; font-size: .7rem; background: rgba(0,0,0,.55); color: var(--aof-ink); border: 1px solid var(--aof-line); border-radius: 8px; padding: .2rem .6rem; cursor: pointer; }
+.aof-demo .aof-row { justify-content: center; }
+
+/* ---------- 画面に収める(スクロールなし) ---------- */
+.work-fullscreen { overflow: hidden; }
+.work-fullscreen .aof-root { height: 100dvh; min-height: 0; overflow-y: auto; padding-top: 1.7rem; }
+.aof-game { height: 100%; display: flex; flex-direction: column; padding-top: .2rem; padding-bottom: .5rem; gap: .35rem; }
+.aof-game > * { flex: none; }
+.aof-game > .aof-felt { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+.aof-mine { min-height: 0; }
+.aof-mine__cards { min-height: 0; }
+.aof-result--float { position: absolute; left: .6rem; right: .6rem; top: 2.6rem; z-index: 12; background: rgba(13,11,30,.88); backdrop-filter: blur(3px); }
+
+/* ---------- テーブル上のチップ・ディーラーボタン ---------- */
+.aof-bet { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; z-index: 3; pointer-events: none; }
+.aof-bet__amt { font-size: .66rem; font-weight: 800; color: #fff; background: rgba(0,0,0,.55); border-radius: 8px; padding: 0 .35rem; }
+.aof-chips { position: relative; display: block; width: 26px; }
+.aof-chips i { position: absolute; left: 0; width: 26px; height: 14px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.75); box-shadow: 0 2px 0 rgba(0,0,0,.45); animation: aof-chipdrop .35s var(--ease-out, ease-out) both; }
+.aof-pot .aof-chips { margin-bottom: 2px; }
+.aof-dealer { position: absolute; top: 50%; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; color: #111; font-weight: 900; font-size: .8rem; display: grid; place-content: center; box-shadow: 0 2px 0 #aaa, 0 4px 8px rgba(0,0,0,.5), 0 0 0 2px var(--aof-gold); z-index: 4; pointer-events: none; animation: aof-pop .4s var(--ease-out, ease-out); }
+.aof-dealer.is-right { left: calc(100% - .3rem); transform: translateY(-50%); }
+.aof-dealer.is-left { right: calc(100% - .3rem); transform: translateY(-50%); }
+@keyframes aof-chipdrop { from { transform: translateY(-14px) scale(1.2); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- 席ボックス内の勝率 ---------- */
+.aof-seat__box { display: flex; flex-direction: column; align-items: stretch; gap: 1px; overflow: visible; }
+.aof-seat__eq { display: block; position: relative; width: 100%; min-width: 0; height: 1rem; margin: 1px 0 0; background: rgba(255,255,255,.14); border-radius: 6px; overflow: hidden; text-align: center; }
+.aof-seat__eq b { position: relative; display: block; font-size: .66rem; line-height: 1rem; white-space: nowrap; font-weight: 800; }
+.aof-seat { width: 5.8rem; }
+
+/* ---------- 手札を大きく / スクイーズ(立体) ---------- */
+.aof-card--hero { width: 96px; height: 134px; font-size: 44px; border-radius: 11px; }
+.aof-mine { min-height: 9.6rem; }
+.aof-mine__cards { gap: .7rem; }
+.aof-squeeze__board { display: flex; gap: 4px; justify-content: center; align-items: center; }
+.aof-board__slot--sm { width: 36px; height: 50px; }
+.aof-peel3d { position: relative; width: 100%; height: clamp(210px, 38dvh, 340px); }
+.aof-peel3d canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.aof-peel3d .aof-peel__hint { bottom: .1rem; }
+
+/* ---------- 手札サイズ(自分は小さく、他人は大きく) ---------- */
+.aof-card--big { width: 56px; height: 78px; font-size: 26px; border-radius: 7px; }
+.aof-mine { min-height: 5.4rem; }
+.aof-mine__cards { min-height: 0; }
+.aof-seat__cards { margin-bottom: -34px; gap: 0; }
+.aof-seat__cards .aof-card + .aof-card { margin-left: -14px; }
+.aof-seat { width: 5.2rem; }
+
+/* ---------- カード裏面(スクイーズ画面と同じ柄) ---------- */
+.aof-card--back { background: #f4efe4; border: 1px solid rgba(40,30,20,.3); padding: 0; }
+.aof-card--back .aof-card__pattern {
+  position: absolute; inset: 7%; border-radius: 3px; border: 1px solid rgba(214,167,79,.9);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 4px, rgba(214,167,79,.42) 4px 4.8px),
+    repeating-linear-gradient(-45deg, transparent 0 4px, rgba(214,167,79,.42) 4px 4.8px),
+    #6a1e2a;
+}
+.aof-card--back .aof-card__pattern::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 36%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #6a1e2a; border: 1px solid #d6a74f;
+}
+.aof-card--back .aof-card__pattern::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(45deg);
+  background: #d6a74f;
+}
+
+/* ---------- ボードを狭い画面でも縮める ---------- */
+.aof-board .aof-card, .aof-board__slot { width: min(46px, 9.2cqw); height: min(64px, 12.8cqw); font-size: min(21px, 4.2cqw); }
+.aof-board__slot--sm { width: 36px; height: 50px; }
+
+/* ---------- テーブル形状(レーシングトラック + レール) ---------- */
+.aof-felt__rim {
+  left: 7%; right: 7%; top: 3%; bottom: 4%; border-radius: 46cqw;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.07), transparent 60%),
+    radial-gradient(ellipse at 50% 40%, var(--aof-felt), var(--aof-felt2));
+  border: 12px solid #4a2c17;
+  box-shadow: 0 0 0 2px #1d1108, 0 0 0 5px #8a5a33, inset 0 0 0 3px #2a180b, inset 0 0 46px rgba(0,0,0,.6), 0 14px 40px rgba(0,0,0,.65);
+}
+.aof-felt__rim::after {
+  content: ''; position: absolute; inset: 7% 5%; border-radius: 40cqw; border: 1.5px dashed rgba(255,255,255,.16); pointer-events: none;
+}
+
+/* ---------- カード表面(大きな数字 + 背景の薄いスート) ---------- */
+.aof-card--face { overflow: hidden; align-items: flex-start; justify-content: flex-start; }
+.aof-card--face .aof-card__rank { position: relative; z-index: 1; font-size: 1.3em; line-height: 1; margin: .1em 0 0 .1em; letter-spacing: -.06em; font-weight: 900; }
+.aof-card--face .aof-card__suit { position: absolute; right: -.14em; bottom: -.06em; margin: 0; font-size: 2.5em; line-height: 1; opacity: .38; }
+.aof-card--xs.aof-card--face .aof-card__rank { font-size: 1.45em; }
+
+/* ---------- 他プレイヤーの手札は席ボックスと重ねない ---------- */
+.aof-seat__cards { margin-bottom: 3px; }
+.aof-seat__cards .aof-card + .aof-card { margin-left: -6px; }
+
+/* ---------- 手札サイズ調整・カード表面の再調整 ---------- */
+.aof-card--mine { width: 64px; height: 90px; font-size: 30px; border-radius: 9px; }
+.aof-card--oth { width: 54px; height: 76px; font-size: 25px; border-radius: 7px; }
+.aof-mine__cards { gap: 0; }
+.aof-mine__cards .aof-card + .aof-card { margin-left: -12px; }
+.aof-mine { min-height: 6.2rem; }
+.aof-seat__marks { right: -8px; top: -9px; }
+
+.aof-card--face .aof-card__rank { font-size: 1.75em; margin: .06em 0 0 .08em; letter-spacing: -.08em; font-weight: 900; -webkit-text-stroke: .045em currentColor; }
+.aof-card--face .aof-card__suit { right: -.3em; bottom: auto; top: 50%; transform: translateY(-50%); font-size: 2.6em; opacity: .4; }
+.aof-suit-spade .aof-card__rank { color: #0a0812; }
+.aof-suit-heart .aof-card__rank { color: #b80f2a; }
+.aof-suit-diamond .aof-card__rank { color: #0f3fb0; }
+.aof-suit-club .aof-card__rank { color: #0b6e32; }
+
+/* ---------- 全席のボックス幅を統一 / ボードと手札の重なり防止 ---------- */
+.aof-seat { width: auto; }
+.aof-seat__box { width: 5.4rem; }
+.aof-board .aof-card, .aof-board__slot { width: min(42px, 8.4cqw); height: min(59px, 11.8cqw); font-size: min(19px, 3.9cqw); }
+.aof-center { top: 44%; }
+
+/* ======================= ヒット演出 ======================= */
+.aof-fx { position: absolute; inset: 0; z-index: 18; pointer-events: none; overflow: hidden; --dur: 2s; }
+.aof-fx > * { position: absolute; }
+.aof-fx__bg { inset: 0; opacity: 0; animation: fx-bg var(--dur) ease-out both; }
+.aof-fx--pair .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(255,210,63,.28), transparent 60%); }
+.aof-fx--twopair .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(255,159,28,.35), transparent 62%); }
+.aof-fx--trips .aof-fx__bg, .aof-fx--set .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(61,220,151,.4), transparent 65%); }
+.aof-fx--set .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(255,59,92,.45), transparent 68%); }
+.aof-fx--straight .aof-fx__bg { background: linear-gradient(90deg, transparent, rgba(53,200,255,.3), transparent); }
+.aof-fx--flush .aof-fx__bg { background: linear-gradient(180deg, rgba(124,77,255,.0), rgba(53,200,255,.28)); }
+.aof-fx--fullhouse .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(255,210,63,.5), transparent 70%); }
+.aof-fx--quads .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.35), rgba(255,59,92,.25) 50%, transparent 75%); }
+.aof-fx--straightflush .aof-fx__bg, .aof-fx--royal .aof-fx__bg { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.3), rgba(124,77,255,.35) 55%, transparent 80%); }
+
+.aof-fx__ring { width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #ffd23f; opacity: 0; animation: fx-ring 1100ms ease-out both; }
+.aof-fx--set .aof-fx__ring { border-color: #ff3b5c; }
+.aof-fx--trips .aof-fx__ring { border-color: #3ddc97; }
+.aof-fx--straight .aof-fx__ring, .aof-fx--flush .aof-fx__ring { border-color: #35c8ff; }
+.aof-fx--quads .aof-fx__ring { border-color: #fff; border-width: 6px; }
+.aof-fx--straightflush .aof-fx__ring, .aof-fx--royal .aof-fx__ring { border-color: #fff3b0; border-width: 6px; }
+
+.aof-fx__spark { margin: -3px; border-radius: 50%; opacity: 0; animation: fx-spark 1s ease-out both; }
+.aof-fx__spark.is-glyph { border-radius: 0; font-style: normal; text-shadow: 0 0 10px currentColor; animation-name: fx-rain; }
+
+.aof-fx__lines { inset: 0; background: repeating-linear-gradient(0deg, transparent 0 14px, rgba(179,236,255,.55) 14px 16px, transparent 16px 34px); mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); animation: fx-lines 900ms linear 2; }
+.aof-fx__wave { left: -10%; right: -10%; height: 140%; top: 100%; background: linear-gradient(180deg, rgba(179,236,255,.85), rgba(53,200,255,.45) 18%, rgba(124,77,255,.3)); border-radius: 50% 50% 0 0 / 8% 8% 0 0; animation: fx-wave var(--dur) ease-in-out both; }
+.aof-fx__rays { left: 50%; top: 45%; width: 220%; aspect-ratio: 1; margin: -110% 0 0 -110%; background: repeating-conic-gradient(rgba(255,210,63,.4) 0 7deg, transparent 7deg 18deg); mask-image: radial-gradient(circle, #000 0, transparent 55%); animation: fx-rays var(--dur) linear both; }
+.aof-fx--straightflush .aof-fx__rays, .aof-fx--royal .aof-fx__rays { background: repeating-conic-gradient(#ff3b5c 0 10deg, #ffd23f 10deg 20deg, #3ddc97 20deg 30deg, #35c8ff 30deg 40deg, #9d6bff 40deg 50deg); opacity: .55; filter: saturate(1.3); }
+.aof-fx__flash { inset: 0; background: #fff; opacity: 0; animation: fx-flash 700ms ease-out both; }
+
+.aof-fx__banner { left: 0; right: 0; top: 26%; text-align: center; display: grid; gap: .15rem; animation: fx-banner var(--dur) cubic-bezier(.2,.9,.2,1) both; }
+.aof-fx__banner b { font-size: clamp(1.4rem, 8cqw, 2.6rem); font-weight: 900; letter-spacing: .03em; color: #fff; -webkit-text-stroke: 1px rgba(0,0,0,.5); paint-order: stroke fill; text-shadow: 0 0 22px var(--fx-glow, #ffd23f), 0 4px 0 rgba(0,0,0,.65); }
+.aof-fx__banner span { font-weight: 800; color: #fff3b0; text-shadow: 0 2px 6px #000; }
+.aof-fx--pair { --fx-glow: #ffd23f; } .aof-fx--pair .aof-fx__banner b { font-size: clamp(1.3rem, 7cqw, 2rem); }
+.aof-fx--twopair { --fx-glow: #ff9f1c; }
+.aof-fx--trips { --fx-glow: #3ddc97; }
+.aof-fx--set { --fx-glow: #ff3b5c; } .aof-fx--set .aof-fx__banner b { color: #ffd23f; }
+.aof-fx--straight { --fx-glow: #35c8ff; } .aof-fx--straight .aof-fx__banner { animation-name: fx-banner-slide; }
+.aof-fx--flush { --fx-glow: #7c4dff; } .aof-fx--flush .aof-fx__banner { animation-name: fx-banner-rise; }
+.aof-fx--fullhouse { --fx-glow: #ffd23f; } .aof-fx--fullhouse .aof-fx__banner b { color: #ffd23f; }
+.aof-fx--quads { --fx-glow: #fff; } .aof-fx--quads .aof-fx__banner b { color: #ffd23f; font-size: clamp(1.6rem, 9cqw, 3rem); }
+.aof-fx--straightflush .aof-fx__banner b, .aof-fx--royal .aof-fx__banner b { background: linear-gradient(90deg, #ff3b5c, #ffd23f, #3ddc97, #35c8ff, #9d6bff, #ff3b5c); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; animation: fx-rainbow 1.2s linear infinite; filter: drop-shadow(0 3px 0 rgba(0,0,0,.7)) drop-shadow(0 0 14px #fff); font-size: clamp(1.3rem, 7cqw, 2.6rem); }
+
+.aof-fx__tag { transform: translate(-50%, -150%); font-size: .62rem; font-weight: 900; letter-spacing: .06em; color: #111; background: #ffd23f; border-radius: 8px; padding: .05rem .4rem; white-space: nowrap; box-shadow: 0 0 14px rgba(255,210,63,.9); animation: fx-tag var(--dur) ease-out both; z-index: 3; }
+.aof-fx__tag--set, .aof-fx__tag--quads { background: #ff3b5c; color: #fff; }
+.aof-fx__tag--straight, .aof-fx__tag--flush { background: #35c8ff; }
+
+/* 画面の揺れ(felt にクラスを付けて使う) */
+.aof-felt.is-shake-soft { animation: fx-shake-soft 520ms ease-in-out 2; }
+.aof-felt.is-shake-hard { animation: fx-shake-hard 480ms ease-in-out 3; }
+
+@keyframes fx-bg { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: .8; } 100% { opacity: 0; } }
+@keyframes fx-ring { 0% { opacity: .95; transform: scale(.4); } 100% { opacity: 0; transform: scale(14); } }
+@keyframes fx-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
+@keyframes fx-rain { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(260deg); } }
+@keyframes fx-lines { from { background-position: 0 0; transform: translateX(-30%); } to { background-position: 0 0; transform: translateX(30%); } }
+@keyframes fx-wave { 0% { transform: translateY(0); } 55% { transform: translateY(-85%); } 100% { transform: translateY(-140%); } }
+@keyframes fx-rays { from { transform: rotate(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: .9; } to { transform: rotate(110deg); opacity: 0; } }
+@keyframes fx-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes fx-banner { 0% { opacity: 0; transform: scale(3.2); } 10% { opacity: 1; transform: scale(.92); } 16% { transform: scale(1.06); } 22% { transform: scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08); } }
+@keyframes fx-banner-slide { 0% { opacity: 0; transform: translateX(-120%) skewX(-18deg); } 14% { opacity: 1; transform: translateX(4%) skewX(-8deg); } 22% { transform: translateX(0) skewX(0); } 82% { opacity: 1; } 100% { opacity: 0; transform: translateX(60%) skewX(10deg); } }
+@keyframes fx-banner-rise { 0% { opacity: 0; transform: translateY(140%); } 16% { opacity: 1; transform: translateY(-6%); } 24% { transform: translateY(0); } 82% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40%); } }
+@keyframes fx-rainbow { to { background-position: 200% 0; } }
+@keyframes fx-tag { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.4); } 14% { opacity: 1; transform: translate(-50%, -150%) scale(1.15); } 22% { transform: translate(-50%, -150%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-shake-soft { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-3px, 2px); } 40% { transform: translate(3px, -2px); } 60% { transform: translate(-2px, -2px); } 80% { transform: translate(2px, 3px); } }
+@keyframes fx-shake-hard { 0%, 100% { transform: translate(0, 0) rotate(0); } 15% { transform: translate(-8px, 5px) rotate(-.6deg); } 35% { transform: translate(8px, -6px) rotate(.6deg); } 55% { transform: translate(-6px, -5px) rotate(-.4deg); } 75% { transform: translate(6px, 6px) rotate(.4deg); } }
+
+/* ---------- 演出確認画面 ---------- */
+.aof-gallery { padding: .8rem; display: grid; gap: .6rem; }
+.aof-gallery__head { display: flex; justify-content: space-between; align-items: center; }
+.aof-gallery__stage .aof-felt { height: min(46dvh, 400px); aspect-ratio: auto; width: 100%; }
+.aof-gallery__ctl { align-items: center; justify-content: space-between; }
+.aof-gallery__seat { font-size: .8rem; color: var(--aof-mute); display: flex; gap: .4rem; align-items: center; }
+.aof-gallery__seat select { background: rgba(255,255,255,.1); color: var(--aof-ink); border: 1px solid var(--aof-line); border-radius: 8px; padding: .3rem; }
+.aof-gallery__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.aof-gallery__list button { width: 100%; text-align: left; display: grid; gap: .1rem; padding: .5rem .6rem; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid var(--aof-line); color: var(--aof-ink); cursor: pointer; }
+.aof-gallery__list button.is-on { border-color: var(--aof-gold); box-shadow: 0 0 12px rgba(255,210,63,.4); }
+.aof-gallery__list b { font-size: .85rem; color: var(--aof-gold); }
+.aof-gallery__list span { font-size: .68rem; color: var(--aof-mute); }
+.aof-gallery__list em { font-size: .66rem; font-style: normal; color: var(--aof-cyan); }
+
+.aof-root h3, .aof-root h4 { color: var(--aof-ink); }
+.aof-squeeze__outs h4 { color: var(--aof-mute); }
+.aof-panel h3 { color: var(--aof-mute); }
+
+.aof-squeeze__hole { display: flex; gap: 2px; }
+
+/* ---------- GAME SET ---------- */
+.aof-gameset { text-align: center; margin: 1rem 0 .4rem; font-size: 2.6rem; font-weight: 900; letter-spacing: .12em; color: var(--aof-gold); text-shadow: 0 0 30px rgba(255,210,63,.8), 0 4px 0 rgba(0,0,0,.6); animation: aof-pop .6s var(--ease-out, ease-out); }
+.aof-rank li { font-size: 1.1rem; }
+.aof-rank--1 { background: linear-gradient(135deg, rgba(255,210,63,.35), rgba(255,138,61,.2)) !important; border: 1px solid var(--aof-gold); }
+.aof-rank--2 { background: linear-gradient(135deg, rgba(220,226,240,.28), rgba(150,160,190,.15)) !important; }
+.aof-rank--3 { background: linear-gradient(135deg, rgba(205,127,50,.3), rgba(140,80,30,.15)) !important; }
+.aof-rank--1 .aof-rank__n { font-size: 1.8rem; }
+.aof-demohint { text-align: center; }
+.aof-demo--bar { padding: 0 1.25rem 1rem; display: grid; }
+
+/* ---- lobby: modal / kick / bot ---- */
+.aof-startnote { margin: 0; text-align: center; font-size: .9rem; color: var(--aof-ink); background: rgba(255,210,63,.12); border: 1px solid rgba(255,210,63,.35); border-radius: 12px; padding: .55rem .8rem; }
+.aof-startnote b { color: var(--aof-gold); }
+.aof-btn--danger { background: rgba(255,59,92,.16); border: 1px solid rgba(255,59,92,.6); color: #ff9aab; box-shadow: none; }
+.aof-btn--sm { padding: .3rem .7rem; font-size: .78rem; letter-spacing: 0; text-transform: none; }
+.aof-panel h3 { align-items: center; }
+.aof-tag--bot { background: #7a86a8; color: #0b1020; }
+.aof-kick { margin-left: auto; background: rgba(255,59,92,.16); border: 1px solid rgba(255,59,92,.55); color: #ff9aab; border-radius: 8px; padding: .25rem .6rem; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.aof-plist__name { flex: 1 1 auto; min-width: 0; }
+.aof-addbot { width: 100%; margin-top: .6rem; }
+.aof-dialog { position: fixed; inset: 0; z-index: 200; background: rgba(5,4,15,.82); display: grid; place-items: center; padding: 1rem; }
+.aof-dialog__sheet { width: min(100%, 520px); max-height: 100%; display: flex; flex-direction: column; background: var(--aof-bg2); border: 1px solid var(--aof-line); border-radius: 18px; overflow: hidden; }
+.aof-dialog__head { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid var(--aof-line); }
+.aof-dialog__head h3 { margin: 0; font-size: 1rem; color: var(--aof-ink); letter-spacing: 0; text-transform: none; }
+.aof-dialog__body { overflow-y: auto; padding: .9rem 1rem; display: grid; gap: .7rem; align-content: start; }
+.aof-dialog__foot { display: flex; gap: .6rem; padding: .7rem 1rem; border-top: 1px solid var(--aof-line); }
+.aof-dialog__foot .aof-btn { flex: 1; padding: .7rem; }
+
+.aof-btn--go { background: linear-gradient(135deg, #1fbf75, #7be495); color: #052414; box-shadow: 0 6px 22px rgba(61,220,151,.4); }
+.aof-gear { display: grid; place-items: center; padding: 0; width: 2rem; height: 2rem; }
+.aof-dialog__head h3 { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 800; }
+.aof-panel .aof-startnote { margin: 0 0 .6rem; }
+.aof-keyinput::placeholder { letter-spacing: .02em; font-weight: 600; font-size: .95rem; }
+
+.aof-standing { margin: 0; display: flex; gap: .9rem; font-size: .68rem; letter-spacing: .12em; color: rgba(255,255,255,.6); }
+.aof-standing b { color: #fff; font-size: .85rem; letter-spacing: 0; margin-left: .2rem; }
+
+/* 役とポット獲得者の文字の背面だけを、左右に溶ける暗いグラデーションで読みやすくする */
+.aof-bighand { padding-block: .45rem; background: linear-gradient(90deg, rgba(5,4,15,0) 0%, rgba(5,4,15,.72) 22%, rgba(5,4,15,.72) 78%, rgba(5,4,15,0) 100%); }
+
+.aof-logo__marker { display: inline-block; width: 3.9rem; height: 3.65rem; perspective: 600px; filter: drop-shadow(0 0 12px rgba(255,59,92,.7)); }
+.aof-tri { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; animation: aof-marker-spin 3.2s linear infinite; }
+.aof-tri__face { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; }
+@keyframes aof-marker-spin { to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aof-tri { animation: none; transform: rotateY(-25deg); } }
+.aof-tri__slice { backface-visibility: visible; }
+
+.aof-dialog__sheet.is-fixed { height: min(38rem, 100%); }
+.aof-dialog__sheet.is-fixed .aof-dialog__body { flex: 1 1 auto; min-height: 0; }
+.aof-dialog .aof-level-rows { max-height: none; overflow: visible; }

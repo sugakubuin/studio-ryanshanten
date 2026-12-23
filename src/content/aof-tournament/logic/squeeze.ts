@@ -51,6 +51,7 @@ export interface MyRivers {
   potIndex: number;
   win: string[];
   chop: string[];
+  lose: string[];
 }
 
 /** 自分に獲得権のあるポットごとの、勝てるリバー一覧。 */
@@ -64,12 +65,16 @@ export function myWinningRivers(
     if (!p.eligible.includes(me)) return;
     const win: string[] = [];
     const chop: string[] = [];
+    const lose: string[] = [];
     for (const o of outcomes) {
       const w = o.winners[i];
-      if (!w.includes(me)) continue;
+      if (!w.includes(me)) {
+        lose.push(o.card);
+        continue;
+      }
       (w.length === 1 ? win : chop).push(o.card);
     }
-    out.push({ potIndex: i, win, chop });
+    out.push({ potIndex: i, win, chop, lose });
   });
   return out;
 }

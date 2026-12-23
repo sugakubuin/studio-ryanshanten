@@ -26,9 +26,6 @@ export function WorkPage() {
   if (work.fullscreen) {
     return (
       <div className="work-fullscreen">
-        <Link className="work-fullscreen__exit" to="/#works" aria-label="収録作品へ戻る">
-          ← STUDIO
-        </Link>
         <Suspense fallback={<p className="work-stage__status">読み込み中…</p>}>
           {Content ? <Content /> : null}
         </Suspense>

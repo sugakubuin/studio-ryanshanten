@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { LIMITS } from '../constants';
 import { createTable, joinTable, JoinError, keyError, nameError } from '../net/tableApi';
+import type { DemoScreen } from './demoTypes';
+import { Logo } from './Logo';
 import { sfx, unlockAudio } from './sfx';
 
 interface Props {
   uid: string;
   notice?: string | null;
   onEnter: (key: string) => void;
+  onOpen: (s: DemoScreen) => void;
+  /** デモ用: 通信の代わりに差し込む処理 */
+  api?: {
+    create: (uid: string, name: string) => Promise<string>;
+    join: (uid: string, key: string, name: string) => Promise<void>;
+  };
+  hint?: string;
 }
 
 const loadName = () => {
@@ -17,7 +26,7 @@ const loadName = () => {
   }
 };
 
-export function Home({ uid, notice, onEnter }: Props) {
+export function Home({ uid, notice, onEnter, onOpen, api, hint }: Props) {
   const [name, setName] = useState(loadName);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,30 +60,24 @@ export function Home({ uid, notice, onEnter }: Props) {
       remember(k);
       onEnter(k);
     } catch (e) {
-      setError(e instanceof JoinError ? e.message : e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof JoinError ? e.message : e instanceof Error ? e.message : 'エラーが発生しました');
     } finally {
       setBusy(false);
     }
   };
 
-  const create = () => run(() => createTable(uid, name));
+  const create = () => run(() => (api?.create ?? createTable)(uid, name));
   const join = (k: string) => () =>
     run(async () => {
       const ke = keyError(k);
       if (ke) throw new JoinError(ke);
-      await joinTable(uid, k, name);
+      await (api?.join ?? joinTable)(uid, k, name);
       return k;
     });
 
   return (
     <div className="aof-home">
-      <div className="aof-logo" aria-hidden="true">
-        <span className="aof-logo__chip" />
-        <span className="aof-logo__text">
-          ALL-IN <em>or</em> FOLD
-        </span>
-      </div>
-      <p className="aof-tagline">Push or die. A 2–6 player pre-flop poker tournament.</p>
+      <Logo />
 
       <label className="aof-field">
         <span>Display name</span>
@@ -88,10 +91,10 @@ export function Home({ uid, notice, onEnter }: Props) {
       </label>
 
       <button type="button" className="aof-btn aof-btn--primary aof-btn--big" disabled={busy} onClick={create}>
-        Create table
+        CREATE TABLE
       </button>
 
-      <div className="aof-divider">or join</div>
+      <div className="aof-divider">OR JOIN</div>
 
       <form
         className="aof-join"
@@ -107,11 +110,11 @@ export function Home({ uid, notice, onEnter }: Props) {
           maxLength={6}
           value={key}
           onChange={(e) => setKey(e.target.value.replace(/\D/g, ''))}
-          placeholder="6-digit key"
+          placeholder="Enter Table Key"
           aria-label="Table key"
         />
         <button type="submit" className="aof-btn aof-btn--accent" disabled={busy || key.length !== 6}>
-          Join
+          JOIN
         </button>
       </form>
 
@@ -121,11 +124,46 @@ export function Home({ uid, notice, onEnter }: Props) {
         </button>
       ) : null}
 
+      {api ? hint ? <p className="aof-note aof-demohint">{hint}</p> : null : <DemoLauncher onOpen={onOpen} />}
+
       {error ? (
         <p className="aof-error" role="alert">
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+export function DemoLauncher({ onOpen }: { onOpen: (s: DemoScreen) => void }) {
+  const go = (s: DemoScreen) => () => {
+    unlockAudio();
+    onOpen(s);
+  };
+  return (
+    <div className="aof-demo">
+      <div className="aof-divider">OFFLINE DEMO</div>
+      <div className="aof-row">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" className="aof-btn aof-btn--ghost" onClick={go({ t: 'game', bots: n })}>
+            vs Bot {n} 人
+          </button>
+        ))}
+      </div>
+      <div className="aof-row">
+        <button type="button" className="aof-btn aof-btn--accent" onClick={go({ t: 'flow', role: 'host' })}>
+          Host flow
+        </button>
+        <button type="button" className="aof-btn aof-btn--accent" onClick={go({ t: 'flow', role: 'guest' })}>
+          Guest flow
+        </button>
+        <button type="button" className="aof-btn aof-btn--accent" onClick={go({ t: 'result' })}>
+          Game set
+        </button>
+        <button type="button" className="aof-btn aof-btn--accent" onClick={go({ t: 'gallery' })}>
+          演出確認
+        </button>
+      </div>
     </div>
   );
 }

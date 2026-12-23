@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WARN_SEC } from '../constants';
 import { describe, evaluate } from '../logic/evaluate';
 import { bbText, chipText } from '../logic/format';
 import { myWinningRivers, analyzeRivers } from '../logic/squeeze';
-import { useMyHoles, useNow, useSqueezeCard } from '../net/hooks';
-import { submitAction, submitSqueezeDone } from '../net/tableApi';
-import type { HandPub, PlayerPub, TableDoc, Uid } from '../types';
+import { serverNow } from '../net/firebase';
+import { useNow } from '../net/hooks';
+import { IOContext } from './io';
+import type { HandPub, MomentItem, PlayerPub, TableDoc, Uid } from '../types';
+import { FX_SHAKE, MomentFx } from './MomentFx';
 import { Card } from './Card';
 import { Confetti } from './Confetti';
 import { HistoryModal } from './History';
@@ -22,9 +24,39 @@ interface Props {
   presenceReady: boolean;
 }
 
+/**
+ * 座席位置(felt に対する %)。人数ごとにボード・ポットと重ならない配置を決め打ちする。
+ * k = 自分から時計回りに数えた順番(0 = 自分 = 手前中央)。
+ */
+const SEAT_LAYOUT: Record<number, [number, number][]> = {
+  2: [[50, 88], [50, 13]],
+  3: [[50, 88], [16, 26], [84, 26]],
+  4: [[50, 88], [12, 70], [50, 13], [88, 70]],
+  5: [[50, 88], [12, 70], [14, 28], [86, 28], [88, 70]],
+  6: [[50, 88], [12, 70], [12, 30], [50, 13], [88, 30], [88, 70]],
+};
+
 function seatPos(k: number, n: number): { left: number; top: number } {
-  const theta = ((90 + (k * 360) / n) * Math.PI) / 180;
-  return { left: 50 + 41 * Math.cos(theta), top: 47 + 42 * Math.sin(theta) };
+  const [left, top] = (SEAT_LAYOUT[n] ?? SEAT_LAYOUT[6])[k];
+  return { left, top };
+}
+
+function towardCenter(p: { left: number; top: number }, t: number): { left: number; top: number } {
+  return { left: p.left + (50 - p.left) * t, top: p.top + (47 - p.top) * t };
+}
+
+const CHIP_COLORS = ['#ff3b5c', '#35c8ff', '#3ddc97', '#ffd23f', '#9d6bff', '#f5f3ff'];
+
+/** テーブルに置かれたチップ(額が大きいほど枚数が増える) */
+function Chips({ amount, bb }: { amount: number; bb: number }) {
+  const n = Math.max(1, Math.min(6, Math.ceil(Math.log2(amount / Math.max(1, bb) + 1))));
+  return (
+    <span className="aof-chips" style={{ height: 16 + n * 3 }} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} style={{ bottom: i * 3, background: CHIP_COLORS[i % CHIP_COLORS.length], animationDelay: `${i * 40}ms` }} />
+      ))}
+    </span>
+  );
 }
 
 function useMuted(): boolean {
@@ -34,6 +66,7 @@ function useMuted(): boolean {
 }
 
 export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
+  const io = useContext(IOContext);
   const hand = table.hand;
   const muted = useMuted();
   const now = useNow(500);
@@ -42,18 +75,24 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   const [fastFold, setFastFold] = useState<number | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [allinFlash, setAllinFlash] = useState<{ name: string; id: number } | null>(null);
-  const [reversal, setReversal] = useState<number>(0);
+  const [fxLive, setFxLive] = useState<{ id: string; items: MomentItem[] } | null>(null);
   const [sqDone, setSqDone] = useState<number | null>(null);
 
   const players = useMemo(() => Object.values(table.players).sort((a, b) => a.seat - b.seat), [table.players]);
   const me = table.players[uid] as PlayerPub | undefined;
-  const myHoles = useMyHoles(tableKey, uid, table.gameId);
+  const myHoles = io.useMyHoles(tableKey, uid, table.gameId);
   const myHole = hand ? myHoles[String(hand.no)] : undefined;
   const inHand = (u: Uid) => !!hand && u in hand.startStacks;
   const isActive = (u: Uid) => inHand(u) && hand!.acts[u] !== 'fold';
   const amActive = !!hand && isActive(uid);
   const bb = hand?.bbAmt ?? 1;
   const fmt = (v: number) => (showBB ? bbText(v, bb) : chipText(v));
+  // 平均スタック(総チップ ÷ 残り人数)と、自分の現在の順位(スタック順。脱落後は最終順位)
+  const alive = players.filter((p) => p.rank === null || p.stack > 0);
+  // 順位はハンド中のベット前スタックで比べる(オールインで 0 になって順位が揺れないように)
+  const ranked = (p: PlayerPub) => (hand && hand.stage !== 'result' && inHand(p.uid) ? hand.startStacks[p.uid] : p.stack);
+  const avgStack = alive.length ? table.totalChips / alive.length : 0;
+  const myRank = me ? (me.rank !== null && me.stack === 0 ? me.rank : 1 + alive.filter((p) => ranked(p) > ranked(me)).length) : null;
 
   // ---- equity (public info only) ----
   const shownUids = hand ? Object.keys(hand.shown) : [];
@@ -63,25 +102,9 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
     const i = shownUids.indexOf(u);
     return equity && i >= 0 ? equity[i] : null;
   };
-  const lead = useRef<{ no: number; uid: Uid | null }>({ no: 0, uid: null });
-  useEffect(() => {
-    if (!equity || !hand) return;
-    let best = 0;
-    equity.forEach((e, i) => {
-      if (e > equity[best]) best = i;
-    });
-    const leader = shownUids[best];
-    if (lead.current.no === hand.no && lead.current.uid && lead.current.uid !== leader && equity[best] > 0.5) {
-      setReversal(Date.now());
-      sfx.reversal();
-    }
-    lead.current = { no: hand.no, uid: leader };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [equity]);
-
   // ---- squeeze ----
   const squeezing = hand?.stage === 'squeeze' && !!hand.squeeze;
-  const squeezeCard = useSqueezeCard(tableKey, uid, table.gameId, hand?.no ?? 0, squeezing && amActive);
+  const squeezeCard = io.useSqueezeCard(tableKey, uid, table.gameId, hand?.no ?? 0, squeezing && amActive);
   const outcomes = useMemo(
     () => (squeezing && hand ? analyzeRivers(hand.shown, hand.board, hand.pots) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,6 +115,11 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [outcomes, amActive],
   );
+
+  // スクイーズ用のカード画像は、ゲーム開始時に先読みしておく
+  useEffect(() => {
+    void import('./squeeze/cardArt');
+  }, []);
 
   // ---- sound & effect triggers ----
   const prev = useRef<{ no: number; stage: string; actor: Uid | null; acts: HandPub['acts']; board: number; status: string } | null>(null);
@@ -135,6 +163,15 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
     return () => clearTimeout(t);
   }, [allinFlash]);
 
+  // ホストが判定したヒット演出を、出たばかりのものだけ再生する
+  const fxId = hand?.fx?.id;
+  useEffect(() => {
+    const fx = hand?.fx;
+    if (!fx || serverNow() - fx.at > 2500) return;
+    setFxLive({ id: fx.id, items: fx.items });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fxId]);
+
   // 残り時間の警告音(自分の手番のみ)
   const myTurn = !!hand && hand.stage === 'action' && hand.actor === uid && !!hand.deadline;
   const lastWarn = useRef(0);
@@ -153,7 +190,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
     const id = `${hand.no}:${hand.turn}`;
     if (sent === id) return;
     setSent(id);
-    void submitAction(tableKey, uid, table.gameId, hand.no, hand.turn, type);
+    io.submitAction(tableKey, uid, table.gameId, hand.no, hand.turn, type);
   };
   useEffect(() => {
     if (myTurn && hand && fastFold === hand.no) act('fold');
@@ -165,7 +202,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   const reserved = !!hand && fastFold === hand.no;
 
   if (!hand || !me) {
-    return <div className="aof-loading">Dealing the first hand…</div>;
+    return <div className="aof-loading">最初の Hand を配っています…</div>;
   }
 
   // ---- layout numbers ----
@@ -235,7 +272,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
             onClick={() => {
               setMuted(!muted);
             }}
-            aria-label={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? 'ミュート解除' : 'ミュート'}
             aria-pressed={muted}
           >
             {muted ? '🔇' : '🔊'}
@@ -244,11 +281,11 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
       </header>
 
       <div
-        className="aof-felt"
+        className={`aof-felt ${fxLive ? `is-shake-${FX_SHAKE[fxLive.items[0].kind] ?? 'none'}` : ''}`}
         onClick={() => setShowBB((v) => !v)}
         role="button"
         tabIndex={0}
-        aria-label="Tap to switch between BB and chips"
+        aria-label="タップで BB と chips を切り替え"
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') setShowBB((v) => !v);
         }}
@@ -256,6 +293,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
         <div className="aof-felt__rim" />
         <div className="aof-center">
           <div className="aof-pot tnum">
+            {totalPot > 0 && hand.stage !== 'action' ? <Chips amount={totalPot} bb={bb} /> : null}
             <span>POT</span>
             <b key={totalPot}>{fmt(totalPot)}</b>
           </div>
@@ -269,21 +307,42 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
               );
             })}
           </div>
-          <p className="aof-unit-hint">{showBB ? 'BB' : 'Chips'} · tap table to switch</p>
+          <p className="aof-standing tnum">
+            <span>AVG <b>{fmt(avgStack)}</b></span>
+            {myRank !== null ? (
+              <span>
+                RANK <b>{myRank}</b>/{me && me.rank !== null && me.stack === 0 ? table.startPlayers || players.length : alive.length}
+              </span>
+            ) : null}
+          </p>
+          <p className="aof-unit-hint">{showBB ? 'BB' : 'Chips'} · テーブルをタップで切り替え</p>
         </div>
 
+        {hand.stage === 'action' || hand.stage === 'reveal'
+          ? players.map((p) => {
+              const bet = hand.bets[p.uid] ?? 0;
+              if (!inHand(p.uid) || bet <= 0) return null;
+              const sp = seatPos(k(p.seat), n);
+              const bp = towardCenter(sp, k(p.seat) === 0 ? 0.4 : 0.58);
+              return (
+                <div key={`bet-${hand.no}-${p.uid}`} className="aof-bet" style={{ left: `${bp.left}%`, top: `${bp.top}%` }}>
+                  <Chips amount={bet} bb={bb} />
+                  <span className="aof-bet__amt tnum">{fmt(bet)}</span>
+                </div>
+              );
+            })
+          : null}
         {players.map((p) => {
           const pos = seatPos(k(p.seat), n);
           const playing = inHand(p.uid);
           const active = isActive(p.uid);
           const out = p.rank !== null && p.stack === 0;
           const a = hand.acts[p.uid];
-          const bet = hand.bets[p.uid] ?? 0;
           const won = hand.stage === 'result' ? hand.results[p.uid]?.won ?? 0 : 0;
           const e = eqOf(p.uid);
           const shown = hand.shown[p.uid];
           const isActor = hand.actor === p.uid && hand.stage === 'action';
-          const offline = presenceReady && !online.has(p.uid);
+          const offline = presenceReady && !p.isBot && !online.has(p.uid);
           return (
             <div
               key={p.uid}
@@ -305,11 +364,11 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
               {playing && active && p.uid !== uid && !out ? (
                 <span className="aof-seat__cards" key={`${hand.no}-cards`}>
                   {shown ? (
-                    shown.map((c, i) => <Card key={c} card={c} size="xs" flip className={`deal d${i}`} />)
+                    shown.map((c, i) => <Card key={c} card={c} size="oth" flip className={`deal d${i}`} />)
                   ) : (
                     <>
-                      <Card size="xs" className="deal d0" />
-                      <Card size="xs" className="deal d1" />
+                      <Card size="oth" className="deal d0" />
+                      <Card size="oth" className="deal d1" />
                     </>
                   )}
                 </span>
@@ -326,17 +385,18 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
                     <b>{(e * 100).toFixed(1)}%</b>
                   </span>
                 ) : null}
-              </span>
-              <span className="aof-seat__marks">
-                {p.seat === hand.button ? <i className="mk mk--d">D</i> : null}
-                {p.seat === hand.sb ? <i className="mk mk--sb">SB</i> : null}
-                {p.seat === hand.bb ? <i className="mk mk--bb">BB</i> : null}
+                {p.seat === hand.button ? (
+                  <span className={`aof-dealer ${pos.left < 50 ? 'is-right' : 'is-left'}`} title="Dealer button">
+                    D
+                  </span>
+                ) : null}
+                <span className="aof-seat__marks">
+                  {p.seat === hand.sb ? <i className="mk mk--sb">SB</i> : null}
+                  {p.seat === hand.bb ? <i className="mk mk--bb">BB</i> : null}
+                </span>
               </span>
               {playing && a === 'fold' ? <span className="aof-seat__act is-fold">FOLD</span> : null}
               {playing && a === 'allin' && hand.stage !== 'result' ? <span className="aof-seat__act is-allin">ALL-IN</span> : null}
-              {playing && bet > 0 && (hand.stage === 'action' || hand.stage === 'reveal') && a !== 'allin' ? (
-                <span className="aof-seat__bet tnum">{fmt(bet)}</span>
-              ) : null}
               {won > 0 ? (
                 <span className="aof-seat__won tnum" key={`w${hand.no}`}>
                   +{fmt(won)}
@@ -361,10 +421,17 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
             <span>{allinFlash.name}</span>
           </div>
         ) : null}
-        {reversal && Date.now() - reversal < 1800 ? (
-          <div className="aof-reversal" key={reversal}>
-            REVERSAL!
-          </div>
+        {fxLive ? (
+          <MomentFx
+            key={fxLive.id}
+            items={fxLive.items}
+            anchor={(u) => {
+              const pl = table.players[u];
+              return pl ? seatPos(k(pl.seat), n) : { left: 50, top: 46 };
+            }}
+            name={(u) => table.players[u]?.name ?? ''}
+            onEnd={() => setFxLive(null)}
+          />
         ) : null}
         {winnerHand ? (
           <div className="aof-bighand" key={`bh${hand.no}`}>
@@ -374,23 +441,21 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
         ) : null}
       </div>
 
-      {hand.stage === 'result' ? <ResultPanel hand={hand} table={table} fmt={fmt} /> : null}
-
       <div className="aof-mine">
         <div className="aof-mine__cards" key={`mine-${hand.no}`}>
           {myHole && inHand(uid) ? (
             myHole.map((c, i) => (
-              <Card key={c} card={c} size="lg" dim={!amActive} className={`deal-me d${i}`} hit={hand.stage === 'result' && (hand.results[uid]?.won ?? 0) > 0} />
+              <Card key={c} card={c} size="mine" dim={!amActive} className={`deal-me d${i}`} hit={hand.stage === 'result' && (hand.results[uid]?.won ?? 0) > 0} />
             ))
           ) : (
-            <span className="aof-note">{me.rank !== null && me.stack === 0 ? `You finished #${me.rank}. Spectating.` : 'Waiting for the next hand…'}</span>
+            <span className="aof-note">{me.rank !== null && me.stack === 0 ? `#${me.rank} で終了しました。観戦中です` : '次の Hand を待っています…'}</span>
           )}
         </div>
         {myStrength ? <p className="aof-mine__strength">{myStrength}</p> : null}
       </div>
 
       {hand.stage === 'action' && actor && hand.deadline && hand.turnStart && !hand.quick ? (
-        <TurnBar start={hand.turnStart} deadline={hand.deadline} label={actor.uid === uid ? 'Your turn' : actor.name} />
+        <TurnBar start={hand.turnStart} deadline={hand.deadline} label={actor.uid === uid ? 'あなたの番' : actor.name} />
       ) : (
         <div className="aof-turnbar aof-turnbar--idle" />
       )}
@@ -435,15 +500,15 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
           onDone={() => {
             setSqDone(hand.no);
             sfx.flip();
-            void submitSqueezeDone(tableKey, uid, table.gameId, hand.no);
+            io.submitSqueezeDone(tableKey, uid, table.gameId, hand.no);
           }}
         />
       ) : null}
 
       {hostOffline ? (
         <div className="aof-overlay" role="status">
-          <b>Waiting for host</b>
-          <span>The game is paused until the host comes back.</span>
+          <b>ホストを待っています</b>
+          <span>ホストが戻るまでゲームは一時停止します。</span>
         </div>
       ) : null}
       {table.status === 'finished' && table.players[uid]?.rank === 1 ? <Confetti /> : null}
@@ -467,28 +532,18 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   );
 }
 
-function ResultPanel({ hand, table, fmt }: { hand: HandPub; table: TableDoc; fmt: (v: number) => string }) {
-  const name = (u: Uid) => table.players[u]?.name ?? '?';
+const OUTS_DETAIL_MAX = 15;
+
+/** 15枚以下のときだけカードを具体的に表示し、16枚以上は枚数のみ。 */
+function OutsRow({ kind, label, cards }: { kind: 'win' | 'chop' | 'lose'; label: string; cards: string[] }) {
   return (
-    <div className="aof-result" key={`res${hand.no}`}>
-      {hand.pots.map((p, i) => (
-        <p key={i} className="tnum">
-          <span>{i === 0 ? 'Main pot' : `Side pot ${i}`} {fmt(p.amount)}</span>
-          <b>
-            {p.winners.map((w) => name(w)).join(' & ')}
-            {hand.showdown && p.winners.length === 1 && hand.results[p.winners[0]]?.handName ? ` — ${hand.results[p.winners[0]].handName}` : ''}
-            {p.winners.length > 1 ? ' (chop)' : ''}
-          </b>
-        </p>
-      ))}
-      {hand.refund ? (
-        <p className="tnum">
-          <span>Returned</span>
-          <b>
-            {fmt(hand.refund.amount)} → {name(hand.refund.uid)}
-          </b>
-        </p>
-      ) : null}
+    <div>
+      <span className={`aof-outs__label is-${kind}`}>
+        {label} · {cards.length}
+      </span>
+      <span className="aof-outs__cards">
+        {cards.length === 0 ? <em>なし</em> : cards.length <= OUTS_DETAIL_MAX ? cards.map((c) => <Card key={c} card={c} size="xs" />) : <em>{cards.length} 枚</em>}
+      </span>
     </div>
   );
 }
@@ -510,7 +565,7 @@ function SqueezePanel({ hand, table, uid, amActive, card, equity, shownUids, riv
   const sq = hand.squeeze!;
   const name = (u: Uid) => table.players[u]?.name ?? '?';
   return (
-    <div className="aof-squeeze" role="dialog" aria-label="Squeeze the river">
+    <div className="aof-squeeze" role="dialog" aria-label="リバーをスクイーズ">
       <div className="aof-squeeze__head">
         <b>THE RIVER</b>
         <TurnBar start={hand.stageAt} deadline={sq.deadline} />
@@ -520,6 +575,9 @@ function SqueezePanel({ hand, table, uid, amActive, card, equity, shownUids, riv
         {shownUids.map((u, i) => (
           <li key={u} className={u === uid ? 'is-me' : ''}>
             <span>{name(u)}</span>
+            <span className="aof-squeeze__hole">
+              {hand.shown[u]?.map((c) => <Card key={c} card={c} size="xs" />)}
+            </span>
             <span className="aof-seat__eq tnum">
               <i style={{ width: `${Math.round((equity?.[i] ?? 0) * 100)}%` }} />
               <b>{equity ? `${(equity[i] * 100).toFixed(1)}%` : '…'}</b>
@@ -529,6 +587,13 @@ function SqueezePanel({ hand, table, uid, amActive, card, equity, shownUids, riv
         ))}
       </ul>
 
+      <div className="aof-squeeze__board" aria-label="Board">
+        {hand.board.map((c) => (
+          <Card key={c} card={c} size="sm" />
+        ))}
+        <span className="aof-board__slot aof-board__slot--sm" />
+      </div>
+
       <div className="aof-squeeze__stage">
         {amActive && card ? (
           <PeelCard card={card} done={done} onDone={onDone} />
@@ -537,7 +602,7 @@ function SqueezePanel({ hand, table, uid, amActive, card, equity, shownUids, riv
         ) : (
           <>
             <Card size="xl" />
-            <p className="aof-note">Waiting for players to squeeze…</p>
+            <p className="aof-note">全員がスクイーズし終わるのを待っています…</p>
           </>
         )}
       </div>
@@ -550,18 +615,9 @@ function SqueezePanel({ hand, table, uid, amActive, card, equity, shownUids, riv
                 <h4>
                   {r.potIndex === 0 ? 'Main pot' : `Side pot ${r.potIndex}`} <span className="tnum">{chipText(pot.amount)}</span>
                 </h4>
-                <div>
-                  <span className="aof-outs__label is-win">Win · {r.win.length}</span>
-                  <span className="aof-outs__cards">
-                    {r.win.length ? r.win.map((c) => <Card key={c} card={c} size="xs" />) : <em>none</em>}
-                  </span>
-                </div>
-                <div>
-                  <span className="aof-outs__label is-chop">Chop · {r.chop.length}</span>
-                  <span className="aof-outs__cards">
-                    {r.chop.length ? r.chop.map((c) => <Card key={c} card={c} size="xs" />) : <em>none</em>}
-                  </span>
-                </div>
+                <OutsRow kind="win" label="Win" cards={r.win} />
+                <OutsRow kind="chop" label="Chop" cards={r.chop} />
+                <OutsRow kind="lose" label="Lose" cards={r.lose} />
               </div>
             );
           })

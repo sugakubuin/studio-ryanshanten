@@ -13,6 +13,8 @@ export const STREET_MS = 1_500;
 export const RESULT_MS = 4_000;
 export const FOLD_WIN_RESULT_MS = 2_500;
 export const SQUEEZE_MS = 10_000;
+/** 全員が絞り終わってから、絞ったカードを見せておく時間 */
+export const SQUEEZE_HOLD_MS = 1_000;
 /** ブラインド支払い〜アクション開始までの演出時間(配札) */
 export const DEAL_MS = 1_200;
 
@@ -30,7 +32,7 @@ export const DEFAULT_DYNAMIC_N = 10;
 
 export const LIMITS = {
   levelSecMin: 30,
-  levelSecMax: 3600,
+  levelSecMax: 600,
   levelsMin: 1,
   levelsMax: 30,
   nMin: 1,
