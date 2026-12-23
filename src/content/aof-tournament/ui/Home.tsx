@@ -61,7 +61,7 @@ export function Home({ uid, notice, onEnter }: Props) {
       <Logo />
 
       <label className="aof-field">
-        <span>Display name</span>
+        <span>Player name</span>
         <input
           value={name}
           maxLength={LIMITS.nameMax + 4}
@@ -75,7 +75,7 @@ export function Home({ uid, notice, onEnter }: Props) {
         CREATE TABLE
       </button>
 
-      <div className="aof-divider">OR JOIN</div>
+      <div className="aof-divider">OR</div>
 
       <form
         className="aof-join"

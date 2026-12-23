@@ -528,3 +528,8 @@
 
 .aof-seat__stack--allin { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
 .aof-allin-mark { width: 0; height: 0; border-left: .32rem solid transparent; border-right: .32rem solid transparent; border-bottom: .55rem solid #ff3b5c; filter: drop-shadow(0 0 4px rgba(255,59,92,.8)); flex: none; }
+.aof-divider { display: flex; align-items: center; gap: .8rem; }
+.aof-divider::before, .aof-divider::after { content: ''; flex: 1; height: 1px; background: var(--aof-line); }
+/* GAME SET: 名前は中央揃え(右側に順位と同じ幅の空きを置いて、行の真ん中に来るようにする) */
+.aof-rank__name { text-align: center; }
+.aof-rank li::after { content: ''; width: 2rem; flex: none; }

@@ -23,8 +23,8 @@ export function normalizeName(raw: string): string {
 }
 export function nameError(raw: string): string | null {
   const n = normalizeName(raw);
-  if (n.length < 1) return '表示名を入力してください';
-  if (n.length > LIMITS.nameMax) return `表示名は ${LIMITS.nameMax} 文字以内にしてください`;
+  if (n.length < 1) return 'プレイヤーネームを入力してください';
+  if (n.length > LIMITS.nameMax) return `プレイヤーネームは ${LIMITS.nameMax} 文字以内にしてください`;
   return null;
 }
 export function keyError(raw: string): string | null {
