@@ -460,7 +460,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
         <div className="aof-turnbar aof-turnbar--idle" />
       )}
 
-      <div className="aof-actions">
+      <div className="aof-actions" data-nosound>
         <button
           type="button"
           className={foldCls}

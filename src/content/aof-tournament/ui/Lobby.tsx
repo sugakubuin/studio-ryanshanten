@@ -7,7 +7,6 @@ import type { BlindSettings, PlayerPub, TableDoc } from '../types';
 import { BlindEditor, BlindSummary } from './BlindEditor';
 import { Dialog } from './Dialog';
 import { Logo } from './Logo';
-import { sfx, unlockAudio } from './sfx';
 
 interface Props {
   tableKey: string;
@@ -43,8 +42,6 @@ export function Lobby({ tableKey, uid, table, online, onLeft, onLeaving }: Props
   };
 
   const start = async () => {
-    unlockAudio();
-    sfx.click();
     setBusy(true);
     await run(() => api.start(tableKey), '開始できませんでした');
     setBusy(false);

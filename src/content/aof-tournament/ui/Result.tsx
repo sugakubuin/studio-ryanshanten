@@ -45,13 +45,13 @@ export function Result({ tableKey, uid, table, onHome }: Props) {
             }
           }}
         >
-          Rematch
+          REMATCH
         </button>
       ) : (
         <p className="aof-waiting">ホストが Rematch を始めるのを待っています…</p>
       )}
-      <button type="button" className="aof-link" onClick={onHome}>
-        テーブルを抜ける
+      <button type="button" className="aof-btn aof-btn--ghost aof-btn--big" onClick={onHome}>
+        LEAVE TABLE
       </button>
     </div>
   );

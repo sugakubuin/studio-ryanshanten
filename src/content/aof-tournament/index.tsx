@@ -8,6 +8,7 @@ import { Home } from './ui/Home';
 import { ExitNoticeDialog, type ExitReason } from './ui/ExitNotice';
 import { Lobby } from './ui/Lobby';
 import { Result } from './ui/Result';
+import { sfx, unlockAudio } from './ui/sfx';
 import './ui/aof.css';
 
 const KEY_STORE = 'aof.activeKey';
@@ -137,8 +138,16 @@ export default function AofTournament() {
   else if (key) body = <TableView tableKey={key} uid={uid} onExit={exit} />;
   else body = <Home uid={uid} onEnter={(k) => { setNotice(null); setKey(k); }} />;
 
+  // どのボタンでも押したときにクリック音を鳴らす(FOLD / ALL-IN は専用の音があるので除く)
+  const clickSound = (e: React.MouseEvent) => {
+    const btn = (e.target as HTMLElement).closest('button');
+    if (!btn || btn.disabled || btn.closest('[data-nosound]')) return;
+    unlockAudio();
+    sfx.click();
+  };
+
   return (
-    <div className="aof-root">
+    <div className="aof-root" onClickCapture={clickSound}>
       {body}
       {notice && !key ? <ExitNoticeDialog reason={notice} onClose={() => setNotice(null)} /> : null}
     </div>

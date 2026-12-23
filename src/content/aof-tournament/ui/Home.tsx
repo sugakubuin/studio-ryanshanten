@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { LIMITS } from '../constants';
 import { createTable, joinTable, JoinError, keyError, nameError } from '../net/tableApi';
 import { Logo } from './Logo';
-import { sfx, unlockAudio } from './sfx';
 
 interface Props {
   uid: string;
@@ -33,8 +32,6 @@ export function Home({ uid, notice, onEnter }: Props) {
   };
 
   const run = async (fn: () => Promise<string>) => {
-    unlockAudio();
-    sfx.click();
     const ne = nameError(name);
     if (ne) return setError(ne);
     setBusy(true);
