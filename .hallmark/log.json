@@ -1,6 +1,15 @@
 [
   {
     "date": "2026-12-23",
+    "macrostructure": "Portfolio Grid",
+    "theme": "Studio",
+    "enrichment": "none",
+    "nav": "N6",
+    "footer": "Ft1",
+    "brief": "STUDIO RYANSHANTEN · card catalogue with external and in-site works"
+  },
+  {
+    "date": "2026-12-23",
     "macrostructure": "Index-First",
     "theme": "Studio",
     "enrichment": "none",

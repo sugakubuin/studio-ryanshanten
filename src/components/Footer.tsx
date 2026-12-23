@@ -1,9 +1,15 @@
+import { Link } from 'react-router-dom';
+
 export function Footer() {
   return (
     <footer className="footer-mast">
       <div className="page-shell footer-mast__inner">
         <div>
-          <p className="footer-mast__wordmark">STUDIO RYANSHANTEN</p>
+          <p className="footer-mast__wordmark">
+            <Link className="footer-mast__home-link" to="/">
+              STUDIO RYANSHANTEN
+            </Link>
+          </p>
           <p className="footer-mast__tagline">
             Small browser games and tabletop simulators.
           </p>

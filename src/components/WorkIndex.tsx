@@ -1,8 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { STUDIO_WORKS, type WorkCategory } from '../data/works';
+import { Link } from 'react-router-dom';
+import {
+  hostingLabel,
+  numberedWorks,
+  STUDIO_WORKS,
+  workHref,
+  type StudioWork,
+  type WorkCategory,
+} from '../data/works';
+import { useState } from 'react';
 
 type FilterValue = 'all' | WorkCategory;
-type CopyStatus = 'idle' | 'copied' | 'error';
 
 const FILTERS: readonly { value: FilterValue; label: string }[] = [
   { value: 'all', label: 'すべて' },
@@ -10,24 +17,68 @@ const FILTERS: readonly { value: FilterValue; label: string }[] = [
   { value: 'tool', label: 'ツール' },
 ];
 
+function WorkCard({
+  work,
+  number,
+  featured,
+}: {
+  readonly work: StudioWork;
+  readonly number: string;
+  readonly featured: boolean;
+}) {
+  const href = workHref(work);
+  const openLabel =
+    work.hosting === 'external'
+      ? `${work.title} を開く`
+      : `${work.title} をこのサイトで開く`;
+
+  const body = (
+    <>
+      <div className="work-card__top">
+        <span className="work-card__index tnum">{number}</span>
+        <span className="work-card__hosting">{hostingLabel(work.hosting)}</span>
+      </div>
+      <p className="work-card__kind">{work.kindLabel}</p>
+      <h3 className="work-card__title">{work.title}</h3>
+      <p className="work-card__desc">{work.description}</p>
+      <span className="work-card__open">
+        <span className="work-card__open-text">開く</span>
+        <span className="work-card__open-arrow" aria-hidden="true">
+          {work.hosting === 'external' ? '↗' : '→'}
+        </span>
+      </span>
+    </>
+  );
+
+  const className = featured ? 'work-card work-card--featured' : 'work-card';
+
+  if (work.hosting === 'external') {
+    return (
+      <a
+        className={className}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={openLabel}
+      >
+        {body}
+      </a>
+    );
+  }
+
+  return (
+    <Link className={className} to={href} aria-label={openLabel}>
+      {body}
+    </Link>
+  );
+}
+
 export function WorkIndex() {
   const [filter, setFilter] = useState<FilterValue>('all');
-  const [copyStates, setCopyStates] = useState<Record<string, CopyStatus>>({});
-  const [announcement, setAnnouncement] = useState('');
-  const timersRef = useRef<Record<string, number>>({});
 
-  useEffect(() => {
-    return () => {
-      Object.values(timersRef.current).forEach((timerId) => {
-        window.clearTimeout(timerId);
-      });
-    };
-  }, []);
-
-  const visibleWorks =
-    filter === 'all'
-      ? STUDIO_WORKS
-      : STUDIO_WORKS.filter((work) => work.category === filter);
+  const numbered = numberedWorks().filter(
+    ({ work }) => filter === 'all' || work.category === filter,
+  );
 
   const countFor = (value: FilterValue) => {
     const count =
@@ -35,26 +86,6 @@ export function WorkIndex() {
         ? STUDIO_WORKS.length
         : STUDIO_WORKS.filter((work) => work.category === value).length;
     return String(count).padStart(2, '0');
-  };
-
-  const handleCopy = async (id: string, title: string, url: string) => {
-    if (timersRef.current[id]) {
-      window.clearTimeout(timersRef.current[id]);
-    }
-
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyStates((prev) => ({ ...prev, [id]: 'copied' }));
-      setAnnouncement(`${title} のURLをコピーしました。`);
-    } catch {
-      setCopyStates((prev) => ({ ...prev, [id]: 'error' }));
-      setAnnouncement(`${title} のURLコピーに失敗しました。リンクから直接開いてください。`);
-    }
-
-    timersRef.current[id] = window.setTimeout(() => {
-      setCopyStates((prev) => ({ ...prev, [id]: 'idle' }));
-      delete timersRef.current[id];
-    }, 2500);
   };
 
   return (
@@ -80,76 +111,17 @@ export function WorkIndex() {
           </div>
         </div>
 
-        <div className="works-columns" aria-hidden="true">
-          <span>No.</span>
-          <span>Title</span>
-          <span>Overview</span>
-          <span className="works-columns__launch">Action</span>
-        </div>
-
-        <ol className="works-list">
-          {visibleWorks.map((work) => {
-            const copyStatus = copyStates[work.id] ?? 'idle';
-            const copyLabel =
-              copyStatus === 'copied'
-                ? 'コピー済 ✓'
-                : copyStatus === 'error'
-                  ? '失敗'
-                  : 'URLコピー';
-
-            return (
-              <li key={work.id} className="work-row">
-                <div className="work-row__top">
-                  <span className="work-row__index tnum">{work.number}</span>
-                  <div className="work-row__identity">
-                    <h3 className="work-row__title">
-                      <a
-                        className="work-row__title-link"
-                        href={work.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {work.title}
-                      </a>
-                    </h3>
-                    <p className="work-row__kind">{work.kindLabel}</p>
-                  </div>
-                </div>
-
-                <p className="work-row__desc">{work.description}</p>
-
-                <div className="work-row__actions">
-                  <a
-                    className="work-launch"
-                    href={work.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${work.title} を新しいタブで開く`}
-                  >
-                    <span className="work-launch__text">開く</span>
-                    <span className="work-launch__arrow" aria-hidden="true">
-                      ↗
-                    </span>
-                  </a>
-                  <button
-                    type="button"
-                    className="work-copy"
-                    data-state={copyStatus}
-                    onClick={() => handleCopy(work.id, work.title, work.url)}
-                    aria-label={`${work.title} のリンクをコピー`}
-                  >
-                    {copyLabel}
-                  </button>
-                  <span className="work-row__host">{work.host}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        <p className="sr-only" role="status" aria-live="polite">
-          {announcement}
-        </p>
+        <ul className="work-grid">
+          {numbered.map(({ work, number }, index) => (
+            <li key={work.id} className="work-grid__item">
+              <WorkCard
+                work={work}
+                number={number}
+                featured={filter === 'all' && index === 0}
+              />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

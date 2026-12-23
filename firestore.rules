@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// AoF Tournament — Firestore security rules (仕様 6.1 / 7)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isHost(key) {
+      return signedIn()
+        && get(/databases/$(database)/documents/tables/$(key)).data.hostId == request.auth.uid;
+    }
+
+    // ---- tables/{key}: 公開状態 ----
+    match /tables/{key} {
+      allow read: if signedIn();
+
+      // 作成(新規キー)
+      allow create: if signedIn()
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.status == 'waiting';
+
+      allow delete: if signedIn() && resource.data.hostId == request.auth.uid;
+
+      allow update: if signedIn() && (
+        // ホストは何でも更新できる
+        resource.data.hostId == request.auth.uid
+        // 24時間以上更新のないテーブルのキーは、新しいホストが再利用できる
+        || (request.resource.data.hostId == request.auth.uid
+            && request.time - resource.data.updatedAt > duration.value(24, 'h'))
+        // 参加・退出: 開始前のみ、players の自分の項目だけ書き換えられる
+        || (resource.data.status == 'waiting'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'updatedAt'])
+            && request.resource.data.players.diff(resource.data.players).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.players.size() <= 6
+            && (!(request.auth.uid in request.resource.data.players)
+                || (request.resource.data.players[request.auth.uid].uid == request.auth.uid
+                    && request.resource.data.players[request.auth.uid].name is string
+                    && request.resource.data.players[request.auth.uid].name.size() >= 1
+                    && request.resource.data.players[request.auth.uid].name.size() <= 12)))
+      );
+
+      // 手札: 本人とホストだけが読める。書き込みはホストのみ
+      match /holeCards/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isHost(key));
+        allow write: if isHost(key);
+      }
+
+      // 山札: ホストのみ
+      match /private/{doc} {
+        allow read, write: if isHost(key);
+      }
+
+      // スクイーズ用のリバー: 本人とホストが読める。書き込みはホストのみ
+      match /squeeze/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isHost(key));
+        allow write: if isHost(key);
+      }
+
+      // 本人の選択(アクション・絞り終わり): 書き込みは本人のみ
+      match /actions/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isHost(key));
+        allow write: if signedIn() && request.auth.uid == uid;
+      }
+
+      // ハンド記録: 認証済みユーザーが読める。書き込みはホストのみ
+      match /hands/{handNo} {
+        allow read: if signedIn();
+        allow write: if isHost(key);
+      }
+    }
+  }
+}
