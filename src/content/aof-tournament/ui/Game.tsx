@@ -77,6 +77,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   const [allinFlash, setAllinFlash] = useState<{ name: string; id: number } | null>(null);
   const [fxLive, setFxLive] = useState<{ id: string; items: MomentItem[] } | null>(null);
   const [sqDone, setSqDone] = useState<number | null>(null);
+  const [shownFold, setShownFold] = useState<number | null>(null);
 
   const players = useMemo(() => Object.values(table.players).sort((a, b) => a.seat - b.seat), [table.players]);
   const me = table.players[uid] as PlayerPub | undefined;
@@ -95,7 +96,10 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   const myRank = me ? (me.rank !== null && me.stack === 0 ? me.rank : 1 + alive.filter((p) => ranked(p) > ranked(me)).length) : null;
 
   // ---- equity (public info only) ----
-  const shownUids = hand ? Object.keys(hand.shown) : [];
+  // 並び順は席順で固定する(Firestore から返るキー順や、ポットの勝者に引きずられて入れ替わらないように)
+  const shownUids = hand
+    ? Object.keys(hand.shown).sort((a, b) => (table.players[a]?.seat ?? 0) - (table.players[b]?.seat ?? 0))
+    : [];
   const eqHoles = hand && hand.showdown && shownUids.length >= 2 && hand.stage !== 'action' ? shownUids.map((u) => hand.shown[u]) : null;
   const equity = useEquity(eqHoles, hand?.board ?? []);
   const eqOf = (u: Uid): number | null => {
@@ -233,6 +237,7 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
 
   const myStrength =
     myHole && amActive && hand.board.length >= 3 ? describe(evaluate(myHole.concat(hand.board))) : null;
+  const canShowFold = hand.stage === 'result' && inHand(uid) && !amActive && !!myHole && !hand.foldShown?.[uid] && shownFold !== hand.no;
   const winnerHand = hand.stage === 'result' && hand.showdown
     ? Object.entries(hand.results).find(([u, r]) => r.won > 0 && hand.pots[0]?.winners.includes(u))
     : undefined;
@@ -363,6 +368,13 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
                 ['--t' as string]: pos.top,
               }}
             >
+              {playing && !active && p.uid !== uid && hand.foldShown?.[p.uid] ? (
+                <span className="aof-seat__cards is-mucked" key={`${hand.no}-fold-cards`}>
+                  {hand.foldShown[p.uid].map((c, i) => (
+                    <Card key={c} card={c} size="oth" flip dim className={`deal d${i}`} />
+                  ))}
+                </span>
+              ) : null}
               {playing && active && p.uid !== uid && !out ? (
                 <span className="aof-seat__cards" key={`${hand.no}-cards`}>
                   {shown ? (
@@ -462,6 +474,21 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
           )}
         </div>
         {myStrength ? <p className="aof-mine__strength">{myStrength}</p> : null}
+        {canShowFold ? (
+          <button
+            type="button"
+            className="aof-btn aof-btn--ghost aof-showfold"
+            onClick={() => {
+              setShownFold(hand.no);
+              io.submitShowFold(tableKey, uid, table.gameId, hand.no);
+            }}
+          >
+            SHOW HAND
+          </button>
+        ) : null}
+        {inHand(uid) && !amActive && hand.stage === 'result' && (hand.foldShown?.[uid] || shownFold === hand.no) ? (
+          <p className="aof-note aof-showfold__done">みんなに公開しました</p>
+        ) : null}
       </div>
 
       {hand.stage === 'action' && actor && hand.deadline && hand.turnStart && !hand.quick ? (

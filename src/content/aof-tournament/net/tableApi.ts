@@ -207,6 +207,16 @@ export async function submitAction(
   );
 }
 
+/** フォールドしたハンドを、結果が出たあとにみんなへ公開したい、という合図。 */
+export async function submitShowFold(key: string, uid: Uid, gameId: string, handNo: number): Promise<void> {
+  const { db } = getFb();
+  await setDoc(
+    doc(db, 'tables', key, 'actions', uid),
+    { show: { gameId, handNo }, showAt: serverTimestamp() },
+    { merge: true },
+  );
+}
+
 export async function submitSqueezeDone(key: string, uid: Uid, gameId: string, handNo: number): Promise<void> {
   const { db } = getFb();
   await setDoc(

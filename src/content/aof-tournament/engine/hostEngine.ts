@@ -40,6 +40,7 @@ interface ActionDoc {
   act?: { gameId: string; handNo: number; turn: number; type: 'fold' | 'allin' };
   actAt?: { toMillis(): number } | null;
   sq?: { gameId: string; handNo: number };
+  show?: { gameId: string; handNo: number };
 }
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -320,6 +321,7 @@ export class HostEngine {
       acts: { ...core.acts },
       board: [],
       shown: {},
+      foldShown: {},
       pots: [],
       refund: null,
       results: {},
@@ -418,7 +420,29 @@ export class HostEngine {
       }
     } else if (h.stage === 'squeeze') {
       await this.checkSqueeze();
+    } else if (h.stage === 'result') {
+      await this.revealFolded();
     }
+  }
+
+  /** 結果が出たあと、フォールドしたプレイヤーの「ハンドを見せる」希望を反映する。 */
+  private async revealFolded(): Promise<void> {
+    const { db } = getFb();
+    const T = this.T!;
+    const h = this.hand;
+    const fs = (h.foldShown ??= {});
+    let changed = false;
+    for (const u of h.order) {
+      const s = this.actions[u]?.show;
+      if (!s || s.gameId !== T.gameId || s.handNo !== h.no) continue;
+      if (h.acts[u] !== 'fold' || fs[u] || !this.holes[u]) continue;
+      fs[u] = this.holes[u];
+      changed = true;
+    }
+    if (!changed) return;
+    await this.commit();
+    // ハンド履歴にも、公開されたハンドを残す
+    await setDoc(doc(db, 'tables', this.key, 'hands', String(h.no)), { shown: clone({ ...h.shown, ...fs }) }, { merge: true });
   }
 
   private async onPresence(): Promise<void> {

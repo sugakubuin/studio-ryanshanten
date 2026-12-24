@@ -68,6 +68,8 @@ export interface HandPub {
   acts: Record<Uid, Act>;
   board: CardStr[];
   shown: Record<Uid, CardStr[]>;
+  /** 結果が出たあと、フォールドしたプレイヤーが自分で公開したハンド */
+  foldShown?: Record<Uid, CardStr[]>;
   pots: PotPub[];
   refund: { uid: Uid; amount: number } | null;
   results: Record<Uid, HandResultPub>;
