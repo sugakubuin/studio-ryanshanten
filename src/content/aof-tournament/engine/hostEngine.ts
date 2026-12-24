@@ -23,7 +23,7 @@ import {
   STREET_MS,
 } from '../constants';
 import { blindsForHand } from '../logic/blinds';
-import { botDecision } from '../logic/bot';
+import { botDecision, type BotContext } from '../logic/bot';
 import { makeDeck, shuffle } from '../logic/cards';
 import { activeUids, advance, applyAction, setupHand, type HandCore } from '../logic/hand';
 import { nextPositions } from '../logic/positions';
@@ -42,6 +42,9 @@ interface ActionDoc {
   sq?: { gameId: string; handNo: number };
   show?: { gameId: string; handNo: number };
 }
+
+/** フォールドした bot がハンドを見せる確率 */
+const BOT_SHOW_RATE = 0.3;
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -387,9 +390,44 @@ export class HostEngine {
         const hole = this.holes[uid];
         const bb = h.bbAmt || 1;
         const stackBB = (this.T!.players[uid].stack + (this.core?.bets[uid] ?? 0)) / bb;
-        await this.doAction(uid, hole ? botDecision(hole, stackBB) : 'fold');
+        await this.doAction(uid, hole ? botDecision(hole, stackBB, Math.random, this.botContext(uid)) : 'fold');
       });
     }, delay);
+  }
+
+  /** bot の判断材料(ポジション・先行オールイン・ポットオッズ)を集める。 */
+  private botContext(uid: Uid): BotContext {
+    const core = this.core!;
+    const h = this.hand;
+    const bb = h.bbAmt || 1;
+    const idx = core.order.indexOf(uid);
+    const myBet = core.bets[uid] ?? 0;
+    const behind = core.order.slice(idx + 1).filter((v) => core.acts[v] === undefined && core.stacks[v] > 0).length;
+    const ahead = core.order.filter((v) => v !== uid && core.acts[v] === 'allin' && core.bets[v] > myBet);
+    const maxOpp = Math.max(0, ...ahead.map((v) => core.bets[v]));
+    const total = core.stacks[uid] + myBet;
+    const risk = ahead.length ? Math.max(0.01, Math.min(total, maxOpp) - myBet) : core.stacks[uid];
+    const pot = Object.values(core.bets).reduce((a, b) => a + b, 0);
+    return { behind, allinsAhead: ahead.length, risk: risk / bb, pot: pot / bb };
+  }
+
+  /** フォールドした bot は、30% の確率で、結果が出たあとにハンドを見せる。 */
+  private scheduleBotShows(): void {
+    const h = this.hand;
+    const T = this.T!;
+    const no = h.no;
+    for (const u of h.order) {
+      if (!T.players[u]?.isBot || h.acts[u] !== 'fold' || Math.random() >= BOT_SHOW_RATE) continue;
+      const delay = 500 + Math.random() * 900;
+      setTimeout(() => {
+        this.enqueue(async () => {
+          const cur = this.T?.hand;
+          if (!cur || cur.no !== no || cur.stage !== 'result' || !this.holes[u]) return;
+          (cur.foldShown ??= {})[u] = this.holes[u];
+          await this.commit();
+        });
+      }, delay);
+    }
   }
 
   private async onTimeout(turn: number): Promise<void> {
@@ -645,6 +683,7 @@ export class HostEngine {
     };
     await this.commit();
     await setDoc(doc(db, 'tables', this.key, 'hands', String(h.no)), clone(record));
+    this.scheduleBotShows();
 
     if (!finished) this.after(h.showdown ? RESULT_MS : FOLD_WIN_RESULT_MS, () => this.startHand());
     else this.running = false;

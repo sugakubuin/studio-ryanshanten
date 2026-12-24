@@ -238,8 +238,13 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
   const myStrength =
     myHole && amActive && hand.board.length >= 3 ? describe(evaluate(myHole.concat(hand.board))) : null;
   const canShowFold = hand.stage === 'result' && inHand(uid) && !amActive && !!myHole && !hand.foldShown?.[uid] && shownFold !== hand.no;
-  const winnerHand = hand.stage === 'result' && hand.showdown
-    ? Object.entries(hand.results).find(([u, r]) => r.won > 0 && hand.pots[0]?.winners.includes(u))
+  // メインポットの獲得者。複数ならチョップとして全員を並べる
+  const potWinners =
+    hand.stage === 'result' && hand.showdown
+      ? (hand.pots[0]?.winners ?? []).filter((u) => (hand.results[u]?.won ?? 0) > 0)
+      : [];
+  const winnerHand = potWinners.length
+    ? { names: potWinners.map((u) => table.players[u]?.name ?? '?'), handName: hand.results[potWinners[0]]?.handName, chop: potWinners.length > 1 }
     : undefined;
 
   // ---- action bar ----
@@ -457,8 +462,8 @@ export function Game({ tableKey, uid, table, online, presenceReady }: Props) {
         ) : null}
         {winnerHand ? (
           <div className="aof-bighand" key={`bh${hand.no}`}>
-            <span>{table.players[winnerHand[0]]?.name}</span>
-            <b>{winnerHand[1].handName}</b>
+            <span>{winnerHand.chop ? `CHOP : ${winnerHand.names.join(' & ')}` : winnerHand.names[0]}</span>
+            <b>{winnerHand.handName}</b>
           </div>
         ) : null}
       </div>

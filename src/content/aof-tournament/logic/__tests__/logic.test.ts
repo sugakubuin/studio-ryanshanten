@@ -244,6 +244,29 @@ suite('bot', () => {
     expect(botDecision(['9d', '4c'], 30, mid)).toBe('fold');
     expect(botDecision(['9d', '4c'], 2, mid)).toBe('allin');
   });
+  it('レイトポジションほど広く押す', () => {
+    const hand = ['9d', '5c']; // 強さ 0.30 前後
+    expect(botDecision(hand, 30, mid, { behind: 5, allinsAhead: 0, risk: 30, pot: 1.5 })).toBe('fold');
+    expect(botDecision(['Ks', '7h'], 30, mid, { behind: 5, allinsAhead: 0, risk: 30, pot: 1.5 })).toBe('fold');
+    expect(botDecision(['Ks', '7h'], 30, mid, { behind: 0, allinsAhead: 0, risk: 30, pot: 1.5 })).toBe('allin');
+  });
+  it('先にオールインが入っていると絞る', () => {
+    const open = { behind: 1, allinsAhead: 0, risk: 20, pot: 1.5 };
+    const facing = { behind: 1, allinsAhead: 1, risk: 20, pot: 21.5 };
+    expect(botDecision(['Ks', '9h'], 20, mid, open)).toBe('allin');
+    expect(botDecision(['Ks', '9h'], 20, mid, facing)).toBe('fold');
+    expect(botDecision(['As', 'Ah'], 20, mid, facing)).toBe('allin');
+  });
+  it('賭ける額が小さいと(ポットオッズが良いと)広く受ける', () => {
+    const cheap = { behind: 0, allinsAhead: 1, risk: 1, pot: 21.5 };
+    expect(botDecision(['Ks', '9h'], 20, mid, cheap)).toBe('allin');
+  });
+  it('複数のオールインには、さらに絞る', () => {
+    const one = { behind: 0, allinsAhead: 1, risk: 10, pot: 30 };
+    const two = { behind: 0, allinsAhead: 2, risk: 10, pot: 30 };
+    expect(botDecision(['Jh', '8d'], 10, mid, one)).toBe('allin');
+    expect(botDecision(['Jh', '8d'], 10, mid, two)).toBe('fold');
+  });
   it('ペアは常にオフスートの同ランクより強い', () => {
     expect(handStrength(['6s', '6h'])).toBeGreaterThan(handStrength(['Ks', 'Qh']));
   });
