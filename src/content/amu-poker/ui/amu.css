@@ -1,0 +1,123 @@
+/* Amu Poker — AoF の配色・部品を土台にした、ボード選択ゲーム用のスタイル */
+.amu-root, .work-fullscreen .amu-root { height: 100dvh; padding-top: 0; overflow-x: hidden; overflow-y: auto; }
+.amu-root .aof-home, .amu-root .aof-lobby { padding-bottom: 2rem; }
+
+/* ---- logo ---- */
+.amu-logo { display: grid; justify-items: center; gap: .5rem; margin: .4rem 0 .6rem; }
+.amu-logo__cards { position: relative; display: block; width: 8.6rem; height: 4.8rem; }
+.amu-logo__cards .aof-card { position: absolute; top: 0; transform-origin: 50% 120%; animation: amu-fan 3.6s ease-in-out infinite; }
+.amu-logo__c0 { left: 0; --r: -16deg; }
+.amu-logo__c1 { left: 2.6rem; --r: 0deg; animation-delay: .25s !important; }
+.amu-logo__c2 { left: 5.2rem; --r: 16deg; animation-delay: .5s !important; }
+.amu-logo__text { font-size: 2rem; font-weight: 900; letter-spacing: .12em; color: #fff; text-shadow: 0 0 22px rgba(124,77,255,.8); }
+.amu-logo__text em { font-style: normal; color: var(--aof-gold); }
+@keyframes amu-fan { 0%, 100% { transform: rotate(var(--r)) translateY(0); } 50% { transform: rotate(calc(var(--r) * 1.35)) translateY(-.25rem); } }
+
+/* ---- game ---- */
+.amu-game { min-height: 0; height: 100%; padding-top: .4rem; gap: .35rem; }
+.amu-boards { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: .4rem; justify-content: center; overflow: hidden; }
+.amu-board {
+  position: relative; display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: .4rem .5rem;
+  padding: .45rem .55rem; border-radius: 14px; border: 2px solid var(--aof-line); text-align: left; cursor: default;
+  background: radial-gradient(120% 140% at 50% 0%, #138a5f 0%, var(--aof-felt) 55%, var(--aof-felt2) 100%); color: var(--aof-ink);
+}
+.amu-board.is-pickable { cursor: pointer; }
+.amu-board.is-pickable:hover { border-color: rgba(255,255,255,.4); }
+.amu-board.is-sel { border-color: var(--aof-cyan); box-shadow: 0 0 0 2px rgba(53,200,255,.35), 0 0 22px rgba(53,200,255,.35); }
+.amu-board.is-locked { border-color: var(--aof-gold); box-shadow: 0 0 0 2px rgba(255,210,63,.35), 0 0 22px rgba(255,210,63,.3); }
+.amu-board.is-win { border-color: var(--aof-gold); box-shadow: 0 0 26px rgba(255,210,63,.55); }
+.amu-board.is-empty { opacity: .5; }
+.amu-board__tag { font-weight: 900; font-size: 1rem; text-align: center; color: var(--aof-gold); }
+.amu-board__cards { display: flex; gap: .25rem; justify-content: center; }
+.amu-board__side { font-size: .65rem; font-weight: 800; letter-spacing: .1em; color: var(--aof-cyan); min-width: 3.2rem; text-align: right; }
+.amu-board.is-locked .amu-board__side { color: var(--aof-gold); }
+.amu-board__who { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: .15rem .6rem; font-size: .72rem; }
+.amu-board__who i { font-style: normal; color: #d8f5e6; }
+.amu-board__who i.is-w { color: var(--aof-gold); font-weight: 800; }
+.amu-bc--down { opacity: .9; }
+
+/* ---- players ---- */
+.amu-players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+.amu-p { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: .05rem .3rem; padding: .3rem .45rem; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid var(--aof-line); min-height: 3.1rem; position: relative; }
+.amu-p.is-me { border-color: var(--aof-cyan); }
+.amu-p.is-wait { opacity: .55; }
+.amu-p.is-off { opacity: .6; }
+.amu-p__name { font-weight: 800; font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amu-p__pt { font-size: .72rem; color: var(--aof-mute); text-align: right; }
+.amu-p__state { grid-column: 1 / 3; display: flex; align-items: center; gap: .3rem; font-size: .68rem; min-height: 1.3rem; }
+.amu-p__state b { font-weight: 800; color: var(--aof-mute); }
+.amu-p__state b.is-ok { color: var(--aof-green); }
+.amu-p__state em { font-style: normal; color: var(--aof-mute); letter-spacing: .08em; font-size: .62rem; }
+.amu-p__hole { display: inline-flex; gap: 2px; }
+.amu-p .amu-p__eq { grid-column: 1 / 3; height: 1.1rem; }
+.amu-p .amu-p__eq b { line-height: 1.1rem; font-size: .68rem; }
+.amu-p__delta { position: absolute; right: .4rem; top: 1.5rem; font-size: .8rem; font-weight: 900; animation: aof-pop .5s ease-out both; }
+.is-up { color: var(--aof-green); }
+.is-down { color: #ff8da1; }
+
+/* ---- my hand ---- */
+.amu-mine { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .7rem; padding: .2rem .3rem; min-height: 6.4rem; }
+.amu-mine__cards { display: flex; gap: .3rem; align-items: center; }
+.amu-mine__side { display: grid; gap: .4rem; justify-items: stretch; align-content: center; }
+.amu-mine__side .aof-mine__strength { margin: 0; font-size: .85rem; font-weight: 800; color: var(--aof-gold); text-align: center; }
+.amu-confirm { padding: .8rem; font-size: 1.05rem; }
+.amu-delta { font-size: 2rem; text-align: center; animation: aof-pop .5s ease-out both; }
+.amu-topup-btn { font-size: 1.3rem; font-weight: 900; color: var(--aof-green); }
+
+.amu-leave { width: 100%; margin-top: .4rem; padding: .7rem; font-size: .9rem; }
+.amu-board .aof-card--sm { width: 40px; height: 56px; font-size: 18px; }
+@media (max-height: 800px) { .amu-board .aof-card--sm { width: 34px; height: 48px; font-size: 15px; } .amu-board__who { font-size: .68rem; } }
+@media (min-height: 900px) { .amu-board .aof-card--sm { width: 46px; height: 64px; font-size: 21px; } }
+
+/* ---- standings ---- */
+.amu-stand { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .3rem; }
+.amu-stand li { display: grid; grid-template-columns: 1.5rem 1fr auto 4.8rem; gap: .5rem; align-items: center; padding: .45rem .6rem; border-radius: 10px; background: rgba(255,255,255,.07); }
+.amu-stand li.is-me { outline: 1px solid var(--aof-cyan); }
+.amu-stand__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amu-stand__pt { color: var(--aof-mute); font-size: .85rem; }
+.amu-stand__net { text-align: right; font-weight: 800; }
+
+@media (max-height: 700px) {
+  .amu-board { padding: .3rem .45rem; }
+  .amu-mine { min-height: 5.6rem; }
+}
+
+/* ---- pot ---- */
+.amu-pot { display: flex; align-items: baseline; justify-content: center; gap: .6rem; padding: .1rem 0; }
+.amu-pot span { font-size: .75rem; letter-spacing: .2em; color: var(--aof-mute); font-weight: 800; }
+.amu-pot b { font-size: 1.7rem; font-weight: 900; color: var(--aof-gold); text-shadow: 0 0 18px rgba(255,210,63,.55); animation: aof-pop .45s ease-out both; }
+.amu-pot em { font-style: normal; font-size: .78rem; font-weight: 900; letter-spacing: .12em; color: var(--aof-cyan); animation: aof-pop .35s ease-out both; }
+
+/* いま 1 枚開いたボード */
+.amu-board.is-focus { border-color: var(--aof-cyan); box-shadow: 0 0 0 2px rgba(53,200,255,.4), 0 0 24px rgba(53,200,255,.5); }
+
+/* ヒット演出の揺れ */
+.amu-game.is-shake-soft { animation: fx-shake-soft 520ms ease-in-out 2; }
+.amu-game.is-shake-hard { animation: fx-shake-hard 480ms ease-in-out 3; }
+
+/* ---- scoop ---- */
+.amu-scoop { position: absolute; inset: 0; z-index: 40; pointer-events: none; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(255,210,63,.45), rgba(13,11,30,.55) 70%); animation: amu-scoop-bg 4.2s ease-out both; }
+.amu-scoop__body { display: grid; justify-items: center; gap: .2rem; animation: amu-scoop-in 4.2s cubic-bezier(.2,1.4,.4,1) both; }
+.amu-scoop__body b { font-size: 3.6rem; font-weight: 900; letter-spacing: .06em; color: #fff; text-shadow: 0 0 30px #ffd23f, 0 0 60px #ff9f1c, 0 4px 0 #b36b00; background: linear-gradient(180deg, #fff 0%, #ffe27a 55%, #ff9f1c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 18px rgba(255,210,63,.9)); }
+.amu-scoop__body span { font-size: 1.5rem; font-weight: 900; color: #fff; text-shadow: 0 2px 8px #000; }
+.amu-scoop__body em { font-style: normal; font-size: 2.2rem; font-weight: 900; color: var(--aof-green); text-shadow: 0 0 20px rgba(61,220,151,.8), 0 2px 6px #000; }
+@keyframes amu-scoop-bg { 0% { opacity: 0; } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes amu-scoop-in { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 12% { transform: scale(1.18) rotate(2deg); opacity: 1; } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
+
+/* ---- ヒットしたプレイヤーのボックスから出る衝撃波 ---- */
+.amu-p.is-hit { border-color: var(--c); box-shadow: 0 0 20px var(--c); animation: amu-hitpulse .5s ease-out 3; z-index: 31; }
+.amu-shock { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.amu-shock i { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; border-radius: 50%;
+  border: 3px solid var(--c); box-shadow: 0 0 16px var(--c), inset 0 0 16px var(--c); opacity: 0; animation: amu-shock 1.1s ease-out 2 both; }
+@keyframes amu-shock { 0% { transform: scale(.3); opacity: .95; } 100% { transform: scale(8); opacity: 0; } }
+@keyframes amu-hitpulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.07); } }
+
+/* ---- テーブルを閉じたときの、純増減の表 ---- */
+.amu-closed__title { margin: 0; text-align: center; letter-spacing: .2em; font-size: 1.1rem; color: var(--aof-gold); }
+.amu-net { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.amu-net th { font-size: .65rem; letter-spacing: .12em; text-transform: uppercase; color: var(--aof-mute); font-weight: 700; text-align: right; padding: .3rem .4rem; }
+.amu-net td { text-align: right; padding: .5rem .4rem; border-top: 1px solid var(--aof-line); }
+.amu-net .is-name { text-align: left; font-weight: 700; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amu-net tr.is-me td { background: rgba(53,200,255,.1); }
+.amu-net__net { font-weight: 900; font-size: 1rem; }

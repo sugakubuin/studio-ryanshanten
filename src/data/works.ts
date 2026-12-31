@@ -107,6 +107,17 @@ export const STUDIO_WORKS: readonly StudioWork[] = [
     description:
       'オールインかフォールドだけで勝ち残る、テキサスホールデムの簡略版トーナメント。2〜6人でリアルタイムに対戦できる。',
   },
+  {
+    id: 'amu-poker',
+    slug: 'amu-poker',
+    title: 'Amu Poker',
+    kindLabel: 'Poker · Online Table',
+    category: 'game',
+    hosting: 'internal',
+    fullscreen: true,
+    description:
+      'ベッティングなしで、複数のボードから勝負するボードを1つ選ぶポーカー。3〜6人でリアルタイムに対戦できる。',
+  },
 ];
 
 export function numberedWorks(

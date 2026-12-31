@@ -22,6 +22,7 @@ export const INTERNAL_CONTENT: Record<
 > = {
   // サイト内作品を追加したら、このオブジェクトへ登録する。
   'aof-tournament': lazy(() => import('./aof-tournament')),
+  'amu-poker': lazy(() => import('./amu-poker')),
 };
 
 export function getInternalContent(

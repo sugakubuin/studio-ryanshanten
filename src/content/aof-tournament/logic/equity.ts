@@ -8,14 +8,16 @@ export interface EquityInput {
   /** モンテカルロの試行回数 */
   samples?: number;
   rng?: (max: number) => number;
+  /** 場に出ないことが分かっているカード(他のボードや他のプレイヤーの手札など) */
+  dead?: string[];
 }
 
 /**
  * 仕様 8.5: メインポットの取り分の期待値(チョップは按分)。
  * 公開済みカード以外の全カードから未公開のボードを補う。
  */
-export function computeEquity({ holes, board, samples = 20000, rng = cryptoInt }: EquityInput): number[] {
-  const known = new Set<string>([...board, ...holes.flat()]);
+export function computeEquity({ holes, board, samples = 20000, rng = cryptoInt, dead = [] }: EquityInput): number[] {
+  const known = new Set<string>([...board, ...holes.flat(), ...dead]);
   const rest = makeDeck().filter((c) => !known.has(c));
   const need = 5 - board.length;
   const shares = new Array<number>(holes.length).fill(0);

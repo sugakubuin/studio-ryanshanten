@@ -82,6 +82,7 @@ export async function joinTable(uid: Uid, key: string, rawName: string): Promise
     const snap = await tx.get(ref);
     if (!snap.exists()) throw new JoinError('Table が見つかりません');
     const t = snap.data() as TableDoc;
+    if ((t as unknown as { game?: string }).game === 'amu') throw new JoinError('この Table は AoF Tournament のものではありません');
     if (t.players[uid]) {
       if (t.status === 'waiting' && t.players[uid].name !== name && uid !== t.hostId) {
         tx.update(ref, { [`players.${uid}.name`]: name, updatedAt: serverTimestamp() });
