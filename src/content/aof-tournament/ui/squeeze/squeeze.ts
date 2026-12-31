@@ -394,7 +394,8 @@ export function attachSqueeze(
   }
 
   function onResize() {
-    if (dead || anim) return
+    // 画面が閉じられて大きさが 0 になったときは描かない(drawImage が例外を出す)
+    if (dead || anim || overlay.clientWidth === 0 || overlay.clientHeight === 0) return
     drag = false
     S = null
     P = null

@@ -13,12 +13,16 @@ import {
   FINISH_HOLD_MS,
   SCOOP_EXTRA_MS,
   STEP_MS,
+  SQUEEZE_HOLD_MS,
+  SQUEEZE_MS,
   STACK_CAP,
   TOPUP_BELOW,
   UNIT,
 } from '../constants';
 import { detectMoments, fxWaitMs } from '../../aof-tournament/logic/moments';
+import { needsSqueeze } from '../../aof-tournament/logic/squeeze';
 import { pickBoard } from '../logic/bot';
+import { analyzeBoardRivers } from '../logic/squeeze';
 import { boardCountFor, settle } from '../logic/payout';
 import { packBoard, unpackBoard, type ActionDoc, type AmuHand, type AmuTable, type Uid } from '../types';
 
@@ -42,6 +46,8 @@ export class AmuHostEngine {
   private presenceReady = false;
   /** ハンド中に退出・キックされた参加者(ハンド終了まで持ち点の計算に残す) */
   private gone = new Set<Uid>();
+  /** スクイーズの要否を判定したハンド番号 */
+  private squeezeHandled = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private botTimers: ReturnType<typeof setTimeout>[] = [];
   private queue: Promise<void> = Promise.resolve();
@@ -257,6 +263,7 @@ export class AmuHostEngine {
         this.after(300, () => this.revealNext());
         break;
       case 'turn':
+      case 'squeeze':
       case 'river':
         this.after(500, () => this.advanceStreet());
         break;
@@ -363,6 +370,10 @@ export class AmuHostEngine {
       return;
     }
     const h = T.hand;
+    if (h?.stage === 'squeeze') {
+      await this.checkSqueeze();
+      return;
+    }
     if (!h || h.stage !== 'choice') return;
     let changed = false;
     for (const u of h.order) {
@@ -386,6 +397,7 @@ export class AmuHostEngine {
       return;
     }
     if (T.hand?.stage === 'choice') this.checkAllConfirmed();
+    else if (T.hand?.stage === 'squeeze') await this.checkSqueeze();
   }
 
   /** 接続中の参加者が全員確定したら、制限時間を待たずに次へ進む。切断中の人は待たない。 */
@@ -477,6 +489,11 @@ export class AmuHostEngine {
       this.after(FINISH_HOLD_MS, () => this.finish());
       return;
     }
+    // 全ボードのターンが開いたところで、リバー次第で勝者が変わるボードがあればスクイーズ
+    if (target === 5 && this.squeezeHandled !== h.no && this.fullBoards.every((_, i) => unpackBoard(h.boards[i]).length === 4)) {
+      this.squeezeHandled = h.no;
+      if (await this.beginSqueeze()) return;
+    }
     const prev = unpackBoard(h.boards[idx]);
     const next = this.fullBoards[idx].slice(0, target);
     h.boards[idx] = packBoard(next);
@@ -487,6 +504,74 @@ export class AmuHostEngine {
     h.fx = items.length ? { id: `${h.no}-${target}-${idx}`, at: serverNow(), items } : null;
     await this.commit();
     this.after(fxWaitMs(items, STEP_MS), () => this.advanceStreet());
+  }
+
+  // ---------- squeeze ----------
+
+  /**
+   * ターンまでの公開情報で、リバー次第で勝者が変わるボード(2 人以上が選び、ドローイングデッドでない)を探す。
+   * あれば、そのボードを選んだ人にリバーを配ってスクイーズを始める。始めたら true。
+   */
+  private async beginSqueeze(): Promise<boolean> {
+    const { db } = getFb();
+    const T = this.T!;
+    const h = this.hand;
+    const dead = [...h.order.flatMap((u) => this.holes[u] ?? []), ...h.boards.flatMap(unpackBoard)];
+    const who: Record<Uid, number> = {};
+    for (let i = 0; i < this.fullBoards.length; i++) {
+      const group = h.order.filter((u) => h.choices?.[u] === i);
+      if (group.length < 2) continue;
+      const shown = Object.fromEntries(group.map((u) => [u, this.holes[u]]));
+      if (!needsSqueeze(analyzeBoardRivers(shown, unpackBoard(h.boards[i]), dead))) continue;
+      for (const u of group) if (T.players[u]) who[u] = i;
+    }
+    if (Object.keys(who).length === 0) return false;
+    await Promise.all(
+      Object.entries(who)
+        .filter(([u]) => !T.players[u].isBot)
+        .map(([u, b]) =>
+          setDoc(doc(db, 'tables', this.key, 'squeeze', u), { gameId: T.gameId, handNo: h.no, card: this.fullBoards[b][4], board: b }),
+        ),
+    );
+    h.stage = 'squeeze';
+    h.stageAt = serverNow();
+    h.focus = undefined;
+    h.fx = null;
+    h.squeeze = {
+      deadline: serverNow() + SQUEEZE_MS,
+      who,
+      done: Object.fromEntries(Object.keys(who).filter((u) => T.players[u].isBot).map((u) => [u, true])),
+    };
+    await this.commit();
+    this.after(SQUEEZE_MS, () => this.finishSqueeze());
+    await this.checkSqueeze();
+    return true;
+  }
+
+  private async checkSqueeze(): Promise<void> {
+    const T = this.T!;
+    const h = this.hand;
+    if (h.stage !== 'squeeze' || !h.squeeze) return;
+    const done: Record<Uid, boolean> = {};
+    for (const u of Object.keys(h.squeeze.who)) {
+      const sq = this.actions[u]?.sq;
+      if (T.players[u]?.isBot || (sq && sq.gameId === T.gameId && sq.handNo === h.no)) done[u] = true;
+    }
+    if (JSON.stringify(done) !== JSON.stringify(h.squeeze.done)) {
+      h.squeeze.done = done;
+      await this.commit();
+    }
+    // 全員がめくりきるまで待つ。切断中の人は待たない。
+    const waiting = Object.keys(h.squeeze.who).filter((u) => !done[u] && T.players[u] && this.isOnline(u));
+    if (waiting.length === 0) this.after(SQUEEZE_HOLD_MS, () => this.finishSqueeze());
+  }
+
+  private async finishSqueeze(): Promise<void> {
+    const h = this.hand;
+    if (h.stage !== 'squeeze') return;
+    this.clearTimer();
+    h.squeeze = null;
+    await this.advanceStreet();
   }
 
   private async finish(): Promise<void> {

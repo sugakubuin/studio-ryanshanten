@@ -91,3 +91,35 @@ describe('amu: bot', () => {
     expect(pickBoard(['7s', '7h'], flops, mid)).toBe(1);
   });
 });
+
+describe('amu: squeeze(リバーでドローイングデッドか)', () => {
+  it('どのリバーでも勝者が変わらなければ、スクイーズは要らない', async () => {
+    const { analyzeBoardRivers } = await import('../squeeze');
+    const { needsSqueeze } = await import('../../../aof-tournament/logic/squeeze');
+    // A はクアッズ、B はハイカードだけ。ターンまでで決まっている
+    const out = analyzeBoardRivers({ a: ['As', 'Ah'], b: ['2c', '3d'] }, ['Ad', 'Ac', '9h', '7s'], []);
+    expect(needsSqueeze(out)).toBe(false);
+  });
+
+  it('リバー次第で勝者が変わるなら、スクイーズが要る', async () => {
+    const { analyzeBoardRivers } = await import('../squeeze');
+    const { needsSqueeze, myWinningRivers } = await import('../../../aof-tournament/logic/squeeze');
+    // A はフラッシュドロー、B はペア。ハートが来れば A が勝つ
+    const out = analyzeBoardRivers({ a: ['Ah', '2h'], b: ['Kd', 'Kc'] }, ['9h', '5h', 'Qs', 'Jd'], []);
+    expect(needsSqueeze(out)).toBe(true);
+    const mine = myWinningRivers(out, [{ eligible: ['a', 'b'] }], 'a')[0];
+    expect(mine.win.length + mine.chop.length + mine.lose.length).toBe(out.length);
+    // ハートはすべて A の勝ち(ほかにも A や 2 などでペアが勝ちになる)
+    expect(out.filter((o) => o.card.endsWith('h')).every((o) => mine.win.includes(o.card))).toBe(true);
+    expect(mine.lose.length).toBeGreaterThan(0);
+  });
+
+  it('見えているカード(他のボードや他人のハンド)はリバー候補から除く', async () => {
+    const { analyzeBoardRivers } = await import('../squeeze');
+    const out = analyzeBoardRivers({ a: ['Ah', '2h'], b: ['Kd', 'Kc'] }, ['9h', '5h', 'Qs', 'Jd'], ['3h', '4h']);
+    const cards = out.map((o) => o.card);
+    expect(cards).not.toContain('3h');
+    expect(cards).not.toContain('Ah');
+    expect(cards.length).toBe(52 - 4 - 4 - 2);
+  });
+});

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { computeEquity } from '../../aof-tournament/logic/equity';
 import { describe as describeHand, evaluate } from '../../aof-tournament/logic/evaluate';
+import { myWinningRivers } from '../../aof-tournament/logic/squeeze';
+import { useSqueezeCard } from '../../aof-tournament/net/hooks';
+import { submitSqueezeDone } from '../../aof-tournament/net/tableApi';
 import { Card } from '../../aof-tournament/ui/Card';
+import { PeelCard } from '../../aof-tournament/ui/PeelCard';
 import { Confetti } from '../../aof-tournament/ui/Confetti';
 import { Dialog } from '../../aof-tournament/ui/Dialog';
 import { FX_SHAKE, MomentFx } from '../../aof-tournament/ui/MomentFx';
@@ -11,6 +15,7 @@ import { isMuted, setMuted, sfx, subscribeMute } from '../../aof-tournament/ui/s
 import { TurnBar } from '../../aof-tournament/ui/TurnBar';
 import { ANTE, MIN_PLAYERS, STACK_CAP, START_STACK, TOPUP_BELOW, UNIT } from '../constants';
 import { useMyAction, useMyHoles } from '../net/hooks';
+import { analyzeBoardRivers } from '../logic/squeeze';
 import { submitChoice, submitTopup } from '../net/tableApi';
 import { netOf, unpackBoard, type AmuHand, type AmuPlayer, type AmuTable } from '../types';
 import { signed, Standings } from './Standings';
@@ -61,6 +66,7 @@ export function Game({ tableKey, uid, table, online, presenceReady, menuExtra }:
   const [fxLive, setFxLive] = useState<{ id: string; items: MomentItem[] } | null>(null);
   const seenFx = useRef('');
   const [scoopOn, setScoopOn] = useState<number | null>(null);
+  const [sqDone, setSqDone] = useState<number | null>(null);
 
   const handNo = hand?.no ?? 0;
   const boards = useMemo(() => (hand ? hand.boards.map(unpackBoard) : []), [hand]);
@@ -93,6 +99,28 @@ export function Game({ tableKey, uid, table, online, presenceReady, menuExtra }:
     });
     return out;
   }, [hand, boards]);
+
+  // ---- スクイーズ(リバー次第で勝者が変わるボードを選んだ人だけ) ----
+  const sqBoard = hand?.stage === 'squeeze' ? hand.squeeze?.who[uid] : undefined;
+  const squeezeCard = useSqueezeCard(tableKey, uid, table.gameId, handNo, sqBoard !== undefined);
+  const sq = useMemo(() => {
+    if (!hand || !hand.squeeze || sqBoard === undefined || !hand.shown) return null;
+    const who = hand.squeeze.who;
+    const group = players.map((p) => p.uid).filter((u) => who[u] === sqBoard && hand.shown![u]);
+    const shown = Object.fromEntries(group.map((u) => [u, hand.shown![u]]));
+    const board = boards[sqBoard] ?? [];
+    const allHoles = hand.order.flatMap((u) => hand.shown![u] ?? []);
+    const others = [...boards.filter((_, k) => k !== sqBoard).flat(), ...allHoles.filter((c) => !group.some((u) => shown[u].includes(c)))];
+    const outcomes = analyzeBoardRivers(shown, board, [...others, ...group.flatMap((u) => shown[u])]);
+    const rivers = myWinningRivers(outcomes, [{ eligible: group }], uid)[0] ?? null;
+    const eq = computeEquity({ holes: group.map((u) => shown[u]), board, dead: others });
+    return { group, shown, board, rivers, eq };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hand?.stage === 'squeeze' ? handNo : 0, sqBoard, players.length]);
+  // スクイーズ用のカード画像は、ゲーム開始時に先読みしておく
+  useEffect(() => {
+    void import('../../aof-tournament/ui/squeeze/cardArt');
+  }, []);
 
   // 新しいハンドが始まったら、仮 Choice を戻す
   useEffect(() => setDraft(null), [handNo]);
@@ -221,7 +249,9 @@ export function Game({ tableKey, uid, table, online, presenceReady, menuExtra }:
         </div>
       </header>
 
-      {hand?.stage === 'choice' && hand.deadline ? (
+      {hand?.stage === 'squeeze' && hand.squeeze && sqBoard === undefined ? (
+        <TurnBar start={hand.stageAt} deadline={hand.squeeze.deadline} label="スクイーズ中" />
+      ) : hand?.stage === 'choice' && hand.deadline ? (
         <TurnBar start={hand.stageAt} deadline={hand.deadline} label={confirmed ? '確定済み' : inHand ? 'ボードを選択' : '観戦中'} />
       ) : (
         <div className="aof-turnbar aof-turnbar--idle" />
@@ -237,6 +267,8 @@ export function Game({ tableKey, uid, table, online, presenceReady, menuExtra }:
             </em>
           ) : hand.stage === 'reveal' ? (
             <em>FLOP</em>
+          ) : hand.stage === 'squeeze' ? (
+            <em>SQUEEZE</em>
           ) : null}
         </div>
       ) : null}
@@ -384,6 +416,65 @@ export function Game({ tableKey, uid, table, online, presenceReady, menuExtra }:
         </div>
       ) : null}
 
+      {hand?.stage === 'squeeze' && hand.squeeze && sq && sqBoard !== undefined ? (
+        <div className="aof-squeeze" role="dialog" aria-label="リバーをスクイーズ">
+          <div className="aof-squeeze__head">
+            <b>
+              THE RIVER · {boardName(sqBoard, hand.boardCount)}
+            </b>
+            <TurnBar start={hand.stageAt} deadline={hand.squeeze.deadline} />
+          </div>
+          <ul className="aof-squeeze__eq">
+            {sq.group.map((u, i) => (
+              <li key={u} className={u === uid ? 'is-me' : ''}>
+                <span>{table.players[u]?.name ?? '?'}</span>
+                <span className="aof-squeeze__hole">
+                  {sq.shown[u].map((c) => (
+                    <Card key={c} card={c} size="xs" />
+                  ))}
+                </span>
+                <span className="aof-seat__eq tnum">
+                  <i style={{ width: `${Math.round(sq.eq[i] * 100)}%` }} />
+                  <b>{`${(sq.eq[i] * 100).toFixed(1)}%`}</b>
+                </span>
+                <span className="aof-squeeze__tick">{hand.squeeze!.done[u] ? '✓' : ''}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="aof-squeeze__board" aria-label="Board">
+            {sq.board.map((c) => (
+              <Card key={c} card={c} size="sm" />
+            ))}
+            <span className="aof-board__slot aof-board__slot--sm" />
+          </div>
+          <div className="aof-squeeze__stage">
+            {squeezeCard ? (
+              <PeelCard
+                card={squeezeCard}
+                done={sqDone === handNo || !!hand.squeeze.done[uid]}
+                onDone={() => {
+                  setSqDone(handNo);
+                  sfx.flip();
+                  void submitSqueezeDone(tableKey, uid, table.gameId, handNo);
+                }}
+              />
+            ) : (
+              <Card size="xl" />
+            )}
+          </div>
+          {sq.rivers ? (
+            <div className="aof-squeeze__outs">
+              <h4>
+                {boardName(sqBoard, hand.boardCount)} <span className="tnum">リバー {sq.rivers.win.length + sq.rivers.chop.length + sq.rivers.lose.length} 通り</span>
+              </h4>
+              <OutsRow kind="win" label="Win" cards={sq.rivers.win} />
+              <OutsRow kind="chop" label="Chop" cards={sq.rivers.chop} />
+              <OutsRow kind="lose" label="Lose" cards={sq.rivers.lose} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       {showStand ? <Standings players={players} uid={uid} onClose={() => setShowStand(false)} extra={menuExtra} /> : null}
       {showTopup ? (
         <TopupDialog
@@ -397,6 +488,20 @@ export function Game({ tableKey, uid, table, online, presenceReady, menuExtra }:
           }}
         />
       ) : null}
+    </div>
+  );
+}
+
+const OUTS_DETAIL_MAX = 15;
+function OutsRow({ kind, label, cards }: { kind: 'win' | 'chop' | 'lose'; label: string; cards: string[] }) {
+  return (
+    <div>
+      <span className={`aof-outs__label is-${kind}`}>
+        {label} · {cards.length}
+      </span>
+      <span className="aof-outs__cards">
+        {cards.length === 0 ? <em>なし</em> : cards.length <= OUTS_DETAIL_MAX ? cards.map((c) => <Card key={c} card={c} size="xs" />) : <em>{cards.length} 枚</em>}
+      </span>
     </div>
   );
 }

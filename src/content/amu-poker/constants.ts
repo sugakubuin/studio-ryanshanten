@@ -24,3 +24,7 @@ export const SCOOP_EXTRA_MS = 4_000;
 export const RESULT_MS = 8_000;
 export const NAME_MAX = 12;
 export const STALE_TABLE_MS = 24 * 60 * 60 * 1000;
+/** リバーのスクイーズの制限時間 */
+export const SQUEEZE_MS = 10_000;
+/** 全員がめくりきってから、リバーを開くまで(めくったカードを見せる時間) */
+export const SQUEEZE_HOLD_MS = 1_000;

@@ -121,3 +121,6 @@
 .amu-net .is-name { text-align: left; font-weight: 700; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .amu-net tr.is-me td { background: rgba(53,200,255,.1); }
 .amu-net__net { font-weight: 900; font-size: 1rem; }
+
+/* スクイーズ画面: 下のゲーム画面が透けないよう、前面に出して不透明にする */
+.amu-game .aof-squeeze { z-index: 80; background: linear-gradient(180deg, #0a081c, #1a103c); }

@@ -16,7 +16,7 @@ export interface AmuPlayer {
   isBot?: boolean;
 }
 
-export type Stage = 'choice' | 'reveal' | 'turn' | 'river' | 'result';
+export type Stage = 'choice' | 'reveal' | 'turn' | 'squeeze' | 'river' | 'result';
 
 export interface BoardResult {
   /** このボードを選んだ人 */
@@ -58,6 +58,8 @@ export interface AmuHand {
   fx?: { id: string; at: number; items: MomentItem[] } | null;
   /** ポット全体を 1 人で獲得した人(スクープ) */
   scoop?: Uid | null;
+  /** リバーのスクイーズ(ターンまで開いた時点で、リバー次第で勝者が変わるボードがあるときだけ) */
+  squeeze?: { deadline: number; who: Record<Uid, number>; done: Record<Uid, boolean> } | null;
 }
 
 export interface AmuTable {
@@ -88,6 +90,8 @@ export interface TopupDoc {
 export interface ActionDoc {
   choice?: ChoiceDoc;
   topup?: TopupDoc;
+  /** スクイーズでめくりきった */
+  sq?: { gameId: string; handNo: number };
 }
 
 /** ボードのカードを、保存用の文字列にする / 元に戻す */
