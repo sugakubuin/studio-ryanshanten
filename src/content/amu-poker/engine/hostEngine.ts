@@ -437,7 +437,10 @@ export class AmuHostEngine {
     this.after(REVEAL_STEP_MS, () => this.revealNext());
   }
 
-  /** フロップで、ハンドと Choice を 1 人ずつ公開する。全員が終わったら、フロップのヒットを判定する。 */
+  /**
+   * フロップで、ハンドと Choice を 1 人ずつ公開する。
+   * その人のハンドで役ができていれば(ヒット)、公開した瞬間に、その人だけの演出を出す。
+   */
   private async revealNext(): Promise<void> {
     const h = this.hand;
     if (h.stage !== 'reveal') return;
@@ -445,16 +448,18 @@ export class AmuHostEngine {
     if (u !== undefined) {
       (h.shown ??= {})[u] = this.holes[u];
       (h.choices ??= {})[u] = this.locked[u];
+      const flop = unpackBoard(h.boards[this.locked[u]] ?? '');
+      const items = detectMoments({ shown: { [u]: this.holes[u] }, prevBoard: [], board: flop });
+      h.fx = items.length ? { id: `${h.no}-flop-${u}`, at: serverNow(), items } : null;
       await this.commit();
-      this.after(REVEAL_STEP_MS, () => this.revealNext());
+      this.after(fxWaitMs(items, REVEAL_STEP_MS), () => this.revealNext());
       return;
     }
-    // フロップでのヒット(ボードごとに、そのボードを選んだ人だけで判定する)
+    // 全員の公開が終わった(勝率はここから表示する)
     h.revealDone = true;
-    const items = h.boards.flatMap((b, i) => this.hitsOn(i, [], unpackBoard(b)));
-    h.fx = items.length ? { id: `${h.no}-flop`, at: serverNow(), items } : null;
+    h.fx = null;
     await this.commit();
-    this.after(fxWaitMs(items, REVEAL_HOLD_MS), () => this.advanceStreet());
+    this.after(REVEAL_HOLD_MS, () => this.advanceStreet());
   }
 
   // ---------- streets & result ----------
