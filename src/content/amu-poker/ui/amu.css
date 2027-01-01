@@ -97,7 +97,7 @@
 
 /* ---- scoop ---- */
 .amu-scoop { position: absolute; inset: 0; z-index: 40; pointer-events: none; display: grid; place-items: center; overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, rgba(255,210,63,.45), rgba(13,11,30,.55) 70%); animation: amu-scoop-bg 4.2s ease-out both; }
+  background: radial-gradient(circle at 50% 45%, rgba(255,210,63,.45), rgba(8,30,58,.55) 70%); animation: amu-scoop-bg 4.2s ease-out both; }
 .amu-scoop__body { display: grid; justify-items: center; gap: .2rem; animation: amu-scoop-in 4.2s cubic-bezier(.2,1.4,.4,1) both; }
 .amu-scoop__body b { font-size: 3.6rem; font-weight: 900; letter-spacing: .06em; color: #fff; text-shadow: 0 0 30px #ffd23f, 0 0 60px #ff9f1c, 0 4px 0 #b36b00; background: linear-gradient(180deg, #fff 0%, #ffe27a 55%, #ff9f1c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 18px rgba(255,210,63,.9)); }
 .amu-scoop__body span { font-size: 1.5rem; font-weight: 900; color: #fff; text-shadow: 0 2px 8px #000; }
@@ -123,4 +123,4 @@
 .amu-net__net { font-weight: 900; font-size: 1rem; }
 
 /* スクイーズ画面: 下のゲーム画面が透けないよう、前面に出して不透明にする */
-.amu-game .aof-squeeze { z-index: 80; background: linear-gradient(180deg, #0a081c, #1a103c); }
+.amu-game .aof-squeeze { z-index: 80; background: linear-gradient(180deg, #071b34, #103e68); }

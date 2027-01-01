@@ -772,7 +772,7 @@ p {
   inset: 0;
   z-index: var(--z-modal);
   overflow-y: auto;
-  background: #0d0b1e;
+  background: #0a2f58;
   color: #f5f3ff;
 }
 .work-fullscreen__exit {

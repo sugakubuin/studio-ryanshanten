@@ -351,10 +351,9 @@ export class AmuHostEngine {
           this.enqueue(async () => {
             const cur = this.T?.hand;
             if (!cur || cur.no !== no || cur.stage !== 'choice' || this.locked[u] !== undefined) return;
-            this.locked[u] = pickBoard(this.holes[u], this.fullBoards.map((b) => b.slice(0, 3)));
-            cur.confirmed[u] = true;
+            this.lockBot(u);
             await this.commit();
-            this.checkAllConfirmed();
+            await this.checkAllConfirmed();
           });
         }, delay),
       );
@@ -386,7 +385,7 @@ export class AmuHostEngine {
       }
     }
     if (changed) await this.commit();
-    this.checkAllConfirmed();
+    await this.checkAllConfirmed();
   }
 
   private async onPresence(): Promise<void> {
@@ -396,14 +395,33 @@ export class AmuHostEngine {
       await this.tryStartHand();
       return;
     }
-    if (T.hand?.stage === 'choice') this.checkAllConfirmed();
+    if (T.hand?.stage === 'choice') await this.checkAllConfirmed();
     else if (T.hand?.stage === 'squeeze') await this.checkSqueeze();
   }
 
-  /** 接続中の参加者が全員確定したら、制限時間を待たずに次へ進む。切断中の人は待たない。 */
-  private checkAllConfirmed(): void {
-    const h = this.T?.hand;
-    if (!h || h.stage !== 'choice') return;
+  private lockBot(u: Uid): void {
+    const h = this.hand;
+    this.locked[u] = pickBoard(this.holes[u], this.fullBoards.map((b) => b.slice(0, 3)));
+    h.confirmed[u] = true;
+  }
+
+  /**
+   * 接続中の参加者が全員確定したら、制限時間を待たずに次へ進む。切断中の人は待たない。
+   * 人間が全員確定したら、Bot は待たずに、その場で確定する。
+   */
+  private async checkAllConfirmed(): Promise<void> {
+    const T = this.T;
+    const h = T?.hand;
+    if (!T || !h || h.stage !== 'choice') return;
+    const humansWaiting = h.order.filter((u) => this.locked[u] === undefined && !T.players[u]?.isBot && this.isOnline(u));
+    if (humansWaiting.length === 0) {
+      const bots = h.order.filter((u) => this.locked[u] === undefined && T.players[u]?.isBot);
+      if (bots.length > 0) {
+        this.clearBots();
+        bots.forEach((u) => this.lockBot(u));
+        await this.commit();
+      }
+    }
     const waiting = h.order.filter((u) => this.locked[u] === undefined && this.isOnline(u));
     if (waiting.length === 0) this.after(CONFIRM_HOLD_MS, () => this.resolveChoices());
   }

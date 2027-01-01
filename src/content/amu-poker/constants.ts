@@ -21,7 +21,7 @@ export const STEP_MS = 1_400;
 export const FINISH_HOLD_MS = 1_800;
 /** スクープの演出のぶん、結果の表示を延ばす */
 export const SCOOP_EXTRA_MS = 4_000;
-export const RESULT_MS = 8_000;
+export const RESULT_MS = 3_000;
 export const NAME_MAX = 12;
 export const STALE_TABLE_MS = 24 * 60 * 60 * 1000;
 /** リバーのスクイーズの制限時間 */

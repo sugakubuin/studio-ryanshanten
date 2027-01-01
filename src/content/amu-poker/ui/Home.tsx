@@ -99,7 +99,7 @@ export function Home({ uid, onEnter }: Props) {
           {error}
         </p>
       ) : null}
-      <p className="aof-ver">ver. 1.0</p>
+      <p className="aof-ver">ver. 1.1</p>
     </div>
   );
 }
