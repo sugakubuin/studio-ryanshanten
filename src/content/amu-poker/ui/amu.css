@@ -124,3 +124,15 @@
 
 /* スクイーズ画面: 下のゲーム画面が透けないよう、前面に出して不透明にする */
 .amu-game .aof-squeeze { z-index: 80; background: linear-gradient(180deg, #071b34, #103e68); }
+
+/* ---- 水色の背景(AoF は紫のまま。Amu Poker だけ青系にする) ---- */
+.aof-root.amu-root {
+  --aof-bg: #0a2f58;
+  --aof-bg2: #12406e;
+  --aof-mute: #a9cfe8;
+  background: radial-gradient(120% 85% at 50% 0%, #3a9bd8 0%, #1d6aa8 32%, var(--aof-bg) 75%);
+}
+.amu-root .aof-seat__box { background: linear-gradient(160deg, #265d93, #10305a); }
+.amu-root .aof-result--float { background: rgba(8, 30, 58, .88); }
+.amu-root .aof-keybox { background: linear-gradient(135deg, rgba(60, 140, 255, .38), rgba(53, 200, 255, .2)); }
+.work-fullscreen:has(.amu-root) { background: #0a2f58; }

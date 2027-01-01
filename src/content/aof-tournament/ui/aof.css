@@ -1,9 +1,9 @@
 ﻿/* AoF Tournament — dark casino UI inside the studio page. Mobile portrait first. */
 .aof-root {
-  --aof-bg: #0a2f58;
-  --aof-bg2: #12406e;
+  --aof-bg: #0d0b1e;
+  --aof-bg2: #1a1535;
   --aof-ink: #f5f3ff;
-  --aof-mute: #a9cfe8;
+  --aof-mute: #a9a3cf;
   --aof-line: rgba(255, 255, 255, 0.12);
   --aof-felt: #0f6b4a;
   --aof-felt2: #0a4a35;
@@ -17,7 +17,7 @@
   margin-inline: auto;
   min-height: 34rem;
   color: var(--aof-ink);
-  background: radial-gradient(120% 85% at 50% 0%, #3a9bd8 0%, #1d6aa8 32%, var(--aof-bg) 75%);
+  background: radial-gradient(120% 80% at 50% 0%, #2a1f5c 0%, var(--aof-bg) 60%);
   border-radius: 18px;
   overflow: hidden;
   font-family: var(--font-body, system-ui, sans-serif);
@@ -69,7 +69,7 @@
 .aof-keyinput { text-align: center; letter-spacing: .3em; font-size: 1.3rem !important; font-weight: 800; }
 
 /* ---------- lobby ---------- */
-.aof-keybox { text-align: center; display: grid; gap: .25rem; padding: 1rem; border-radius: 16px; background: linear-gradient(135deg, rgba(60,140,255,.38), rgba(53,200,255,.2)); border: 1px solid var(--aof-line); }
+.aof-keybox { text-align: center; display: grid; gap: .25rem; padding: 1rem; border-radius: 16px; background: linear-gradient(135deg, rgba(124,77,255,.35), rgba(53,200,255,.2)); border: 1px solid var(--aof-line); }
 .aof-keybox__label { font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--aof-mute); }
 .aof-keybox__key { background: none; border: 0; color: var(--aof-gold); font-size: 2.6rem; font-weight: 900; letter-spacing: .18em; cursor: pointer; text-shadow: 0 0 22px rgba(255,210,63,.6); }
 .aof-keybox__hint { font-size: .78rem; color: var(--aof-mute); }
@@ -133,7 +133,7 @@
 .aof-unit-hint { margin: 0; font-size: .62rem; color: rgba(255,255,255,.45); }
 
 .aof-seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; z-index: 2; width: 5.6rem; transition: filter .4s, opacity .4s; }
-.aof-seat__box { background: linear-gradient(160deg, #265d93, #10305a); border: 2px solid rgba(255,255,255,.18); border-radius: 12px; padding: .22rem .45rem; text-align: center; width: 100%; position: relative; z-index: 2; }
+.aof-seat__box { background: linear-gradient(160deg, #2c2559, #171233); border: 2px solid rgba(255,255,255,.18); border-radius: 12px; padding: .22rem .45rem; text-align: center; width: 100%; position: relative; z-index: 2; }
 .aof-seat__name { display: block; font-size: .72rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aof-seat__off { font-style: normal; margin-right: 2px; filter: grayscale(0); }
 .aof-seat__stack { font-size: .8rem; color: var(--aof-gold); font-weight: 800; }
@@ -201,7 +201,7 @@
 .aof-champion b { font-size: 2.6rem; font-weight: 900; color: var(--aof-gold); text-shadow: 0 0 30px rgba(255,210,63,.9), 0 4px 0 #000; }
 
 /* ---------- squeeze ---------- */
-.aof-squeeze { position: absolute; inset: 0; z-index: 35; background: linear-gradient(180deg, rgba(7,27,52,.97), rgba(16,62,104,.97)); padding: .8rem; display: grid; gap: .6rem; align-content: start; overflow-y: auto; animation: aof-pop .35s var(--ease-out, ease-out); }
+.aof-squeeze { position: absolute; inset: 0; z-index: 35; background: linear-gradient(180deg, rgba(10,8,28,.97), rgba(26,16,60,.97)); padding: .8rem; display: grid; gap: .6rem; align-content: start; overflow-y: auto; animation: aof-pop .35s var(--ease-out, ease-out); }
 .aof-squeeze__head { display: grid; gap: .4rem; }
 .aof-squeeze__head b { text-align: center; letter-spacing: .4em; color: var(--aof-gold); }
 .aof-squeeze__eq { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }
@@ -299,7 +299,7 @@
 .aof-game > .aof-felt { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
 .aof-mine { min-height: 0; }
 .aof-mine__cards { min-height: 0; }
-.aof-result--float { position: absolute; left: .6rem; right: .6rem; top: 2.6rem; z-index: 12; background: rgba(8,30,58,.88); backdrop-filter: blur(3px); }
+.aof-result--float { position: absolute; left: .6rem; right: .6rem; top: 2.6rem; z-index: 12; background: rgba(13,11,30,.88); backdrop-filter: blur(3px); }
 
 /* ---------- テーブル上のチップ・ディーラーボタン ---------- */
 .aof-bet { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; z-index: 3; pointer-events: none; }
@@ -540,3 +540,5 @@
 .aof-showfold__done { position: absolute; right: .4rem; top: 50%; transform: translateY(-50%); margin: 0; font-size: .68rem; text-align: right; max-width: 6rem; }
 .aof-seat__cards.is-mucked { opacity: .9; }
 .aof-ver { margin: auto 0 0; padding-top: 1rem; text-align: center; font-size: .7rem; letter-spacing: .08em; color: var(--aof-dim, rgba(255,255,255,.45)); }
+.aof-studio-link { display: block; text-align: center; padding: .2rem 0 .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: var(--aof-mute); text-decoration: underline; text-underline-offset: 3px; }
+.aof-studio-link:hover { color: var(--aof-ink); }

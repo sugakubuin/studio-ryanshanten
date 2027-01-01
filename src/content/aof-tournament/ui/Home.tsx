@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LIMITS } from '../constants';
 import { createTable, joinTable, JoinError, keyError, nameError } from '../net/tableApi';
 import { Logo } from './Logo';
@@ -105,6 +106,9 @@ export function Home({ uid, notice, onEnter }: Props) {
         </p>
       ) : null}
       <p className="aof-ver">ver. 1.2</p>
+      <Link className="aof-studio-link" to="/#works">
+        STUDIO RYANSHANTEN
+      </Link>
     </div>
   );
 }
